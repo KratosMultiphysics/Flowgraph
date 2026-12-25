@@ -23,37 +23,56 @@ export class Orchestrator {
 
     onExecute() {
         this.error_list = [];
+        const upstream = this.getInputData(0);
 
-        if(this.getInputData(0) == undefined) {
-            this._value = {};
-
-            // Define a default set of settings for the orchestrator in case is not provided.
-            this._value["orchestrator"] = {
-                "name": this._type,
-                "settings" : this.properties
-            }
-
-            this._value["stages"] = {};
+        if (upstream === undefined) {
+            this._value = {
+                "orchestrator": {
+                    "name": this._type,
+                    "settings": Object.assign({}, this.properties)
+                },
+                "stages": {}
+            };
+        } else if (upstream.orchestrator && upstream.stages) {
+            this._value = upstream;
+            this._value["orchestrator"]["name"] = this._type;
         } else {
-            this._value = this.getInputData(0);
+            const meta = upstream._kratos_stage_meta || {
+                stage_name: "stage_1",
+                analysis_stage: "KratosMultiphysics.analysis_stage"
+            };
+            this._value = {
+                "orchestrator": {
+                    "name": this._type,
+                    "settings": Object.assign({
+                        "echo_level": 0,
+                        "execution_list": [meta.stage_name],
+                        "load_from_checkpoint": null,
+                        "stage_checkpoints": false
+                    }, this.properties, { "execution_list": [meta.stage_name] })
+                },
+                "stages": {
+                    [meta.stage_name]: {
+                        "stage_settings": Object.assign({ "analysis_stage": meta.analysis_stage }, upstream)
+                    }
+                }
+            };
         }
 
         // Add the orchestrator values
         this._value["orchestrator"]["settings"]["echo_level"] = this.echo_level.value;
 
         // Save checkpoints
-        if(this.getInputData(1) == undefined) {
+        if (this.getInputData(1) === undefined) {
             this._value["orchestrator"]["settings"]["stage_checkpoints"] = false;
-        }
-        else {
+        } else {
             this._value["orchestrator"]["settings"]["stage_checkpoints"] = this.getInputData(1);
         }
 
         // Load checkpoints
-        if(this.getInputData(2) == undefined) {
+        if (this.getInputData(2) === undefined) {
             this._value["orchestrator"]["settings"]["load_from_checkpoint"] = null;
-        }
-        else {
+        } else {
             this._value["orchestrator"]["settings"]["load_from_checkpoint"] = this.getInputData(2);
         }
 

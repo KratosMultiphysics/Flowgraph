@@ -117,15 +117,19 @@ Editor.prototype.onDropItem = function(e)
         if(ext == "json")
 		{
 			reader.onload = function(event) {
-				var data = JSON.parse( event.target.result );
+				try {
+					var data = JSON.parse( event.target.result );
 
-                if (is_litegraph_json(data)) {
-                    console.log("Loading a Litegraph json");
-                    that.graph.configure(data);
-                } else if (is_kratos_json(data)) {
-                    console.log("Loading a Kratos ProjectParameters json");
-                    that.graph.configure_project_parameters(data);
-                }
+					if (is_litegraph_json(data)) {
+						console.log("Loading a Litegraph json");
+						that.graph.configure(data);
+					} else if (is_kratos_json(data)) {
+						console.log("Loading a Kratos ProjectParameters json");
+						that.graph.configure_project_parameters(data);
+					}
+				} catch (err) {
+					console.error("Failed to parse dropped JSON file:", err);
+				}
 			};
 			reader.readAsText(file);
 		}

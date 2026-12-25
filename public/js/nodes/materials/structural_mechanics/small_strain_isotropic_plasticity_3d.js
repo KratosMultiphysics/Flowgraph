@@ -100,7 +100,7 @@ class SmallStrainIsotropicPlasticity3D extends Material {
     }
 }
 
-SmallStrainIsotropicPlasticity3D.title = "Small strain isotropic platicity 3D";
+SmallStrainIsotropicPlasticity3D.title = "Small strain isotropic plasticity 3D";
 SmallStrainIsotropicPlasticity3D.desc = "Node to specify a elastoplastic isotropic material.";
 
 LiteGraph.registerNodeType("Materials/StructuralMechanics/SmallStrainIsotropicPlasticity3D", SmallStrainIsotropicPlasticity3D);

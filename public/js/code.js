@@ -7,11 +7,29 @@ window.graphcanvas = editor.graphcanvas;
 window.graph = editor.graph;
 window.graphcanvas.title_text_font = '400 16px "Roboto"';
 
+const FLOWGRAPH_BACKUP_KEY = "kratos-flowgraph-backup";
+
 window.addEventListener("resize", function() { editor.graphcanvas.resize(); } );
 window.onbeforeunload = function(){
-	var data = JSON.stringify( graph.serialize() );
-	localStorage.setItem("litegraphg demo backup", data );
-}
+	try {
+		if (graph && graph._nodes && graph._nodes.length > 0) {
+			localStorage.setItem(FLOWGRAPH_BACKUP_KEY, JSON.stringify(graph.serialize()));
+		}
+	} catch (e) { /* storage unavailable */ }
+};
+
+window.restoreFlowgraphDraft = function() {
+	try {
+		const raw = localStorage.getItem(FLOWGRAPH_BACKUP_KEY) || localStorage.getItem("litegraphg demo backup");
+		if (!raw) return false;
+		const parsed = JSON.parse(raw);
+		if (is_litegraph_json(parsed)) {
+			graph.configure(parsed);
+			return true;
+		}
+	} catch (e) { /* ignore corrupt backup */ }
+	return false;
+};
 
 document.querySelector("#play-graph").addEventListener("click", function() {
     graph.runStep();
@@ -19,9 +37,13 @@ document.querySelector("#play-graph").addEventListener("click", function() {
 
 document.querySelector("#load-graph").addEventListener('change', (event) => {
 	const fileList = event.target.files;
-	graph.load(fileList[0])
-	
-	name = document.getElementById('download-name').value = event.target.files[0].name
+	if (!fileList || !fileList.length) return;
+	graph.load(fileList[0]);
+	const nameEl = document.getElementById('download-name');
+	if (nameEl) {
+		nameEl.value = fileList[0].name;
+	}
+	event.target.value = "";
 });
 
 document.querySelector("#save-graph").addEventListener("click",function(){
@@ -140,3 +162,75 @@ document.querySelector('#impt-group').addEventListener('change', (event) => {
     };
     reader.readAsText(fileData[0]);
 });
+
+const templateSelect = document.querySelector('#template-select');
+if (templateSelect) {
+    templateSelect.addEventListener('change', (event) => {
+        const key = event.target.value;
+        if (!key || !window.FLOWGRAPH_TEMPLATES || !window.FLOWGRAPH_TEMPLATES[key]) return;
+        const tpl = window.FLOWGRAPH_TEMPLATES[key];
+        graph.configure_project_parameters(JSON.parse(JSON.stringify(tpl.params)));
+        event.target.value = "";
+    });
+}
+
+const importPpInput = document.querySelector('#import-pp');
+if (importPpInput) {
+    importPpInput.addEventListener('change', (event) => {
+        const files = event.target.files;
+        if (!files || !files.length) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            try {
+                const parsed = JSON.parse(ev.target.result);
+                if (typeof is_kratos_json === "function" && is_kratos_json(parsed)) {
+                    graph.configure_project_parameters(parsed);
+                } else {
+                    alert("File does not look like a Kratos ProjectParameters.json.");
+                }
+            } catch (err) {
+                alert("Invalid JSON file: " + err.message);
+            }
+        };
+        reader.readAsText(files[0]);
+        event.target.value = "";
+    });
+}
+
+const validateBtn = document.querySelector('#validate-graph');
+if (validateBtn) {
+    validateBtn.addEventListener('click', () => {
+        if (typeof window.validateFlowgraph !== "function") return;
+        const report = window.validateFlowgraph(graph);
+        const box = document.getElementById('preflight-summary');
+        if (box) {
+            const lines = [];
+            lines.push(`<strong>Preflight:</strong> ${report.ok ? "OK" : report.errors.length + " error(s)"}` +
+                (report.warnings.length ? `, ${report.warnings.length} warning(s)` : ""));
+            if (report.requiredApps.length) {
+                lines.push(`<div><strong>Required Kratos Apps:</strong> ${report.requiredApps.join(", ")}</div>`);
+            }
+            for (const e of report.errors) {
+                lines.push(`<div style="color:#ff6b6b;">&#x2716; ${e}</div>`);
+            }
+            for (const w of report.warnings) {
+                lines.push(`<div style="color:#ffd166;">&#x26A0; ${w}</div>`);
+            }
+            box.innerHTML = lines.join("");
+            box.style.display = "block";
+        }
+        const side = document.getElementById('side-viewer');
+        if (side && side.getAttribute('toggled') === 'collapsed' && typeof openNav === "function") {
+            openNav();
+        }
+    });
+}
+
+const clearBtn = document.querySelector('#clear-graph');
+if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+        graph.clear();
+        const box = document.getElementById('preflight-summary');
+        if (box) box.style.display = "none";
+    });
+}

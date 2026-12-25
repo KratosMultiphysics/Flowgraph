@@ -26,16 +26,20 @@ defines the common inputs/outputs. Its inputs are:
 
 | Input | Slot type | Feeds |
 | --- | --- | --- |
-| Stage | `stage_flow` | Chains additional stages into the same orchestrator. |
+| Stage | `stage_flow` | Chains additional stages into an orchestrator (auto-switches to `multi_stage`). |
 | Stage Pre | `stage_pre` | `stage_preprocess` block. |
 | Stage Post | `stage_post` | `stage_postprocess` block. |
 | Problem Data | `problem_data` | `problem_data` block. |
 | Solver Settings | `solver_settings` | `solver_settings` block. |
-| Processes | `process_list` | `processes.boundary_conditions_process_list`. |
-| Output Processes | `output_process_list` | `output_processes.output_process_list`. |
+| Processes | `process_list` | `processes` map (supports all Kratos lists: `constraints_process_list`, `loads_process_list`, `boundary_conditions_process_list`, `initial_conditions_process_list`, `gravity`, `contact_process_list`, `auxiliar_process_list`, etc.). |
+| Output Processes | `output_process_list` | `output_processes` map (auto-categorized into `gid_output`, `vtk_output`, `vtu_output`, `json_output`, `point_output`, `hdf5_output`, `ensight_output`). |
+| Modelers | `modeler_list` | `modelers` list (`ImportMDPAModeler`, `ImportObjModeler`, `MmgModeler`, etc.). |
+| Additional Settings | `additional_settings` | Optional RFC 7386 JSON Merge Patch applied on top of generated parameters. |
 
-Outputs: **Stage** (`stage_flow`) and **Name** (`string`). On execute it builds the
-`stages.<stage_name>` entry and appends the stage to the orchestrator's `execution_list`.
+Outputs: **Stage** (`stage_flow`) and **Name** (`string`). Standalone stages default to
+**`single_stage`** standard Kratos `ProjectParameters.json` (compatible with `MainKratos.py` and
+`VSCode-MDPA-Preview`), and automatically switch to **`multi_stage`** (`orchestrator` + `stages`)
+when chained or wired to an `Orchestrator` node.
 
 ### Concrete stages
 
@@ -46,6 +50,16 @@ Outputs: **Stage** (`stage_flow`) and **Name** (`string`). On execute it builds 
 | Convection Diffusion Analysis | `Analysis stages/ConvectionDiffusionAnalysis` |
 | Potential Flow Analysis | `Analysis stages/PotentialFlowAnalysis` |
 | FSI Analysis | `Analysis stages/FsiAnalysis` |
+| GeoMechanics Analysis | `Analysis stages/GeoMechanicsAnalysis` |
+| Shallow Water Analysis | `Analysis stages/ShallowWaterAnalysis` |
+| DEM Analysis | `Analysis stages/DEMAnalysisStage` |
+| MPM Analysis | `Analysis stages/MPMAnalysis` |
+| Conjugate Heat Transfer | `Analysis stages/ConjugateHeatTransferAnalysis` |
+| Buoyancy Analysis | `Analysis stages/BuoyancyAnalysis` |
+| Thermo-Mechanical Analysis | `Analysis stages/ThermoMechanicalAnalysis` |
+| Co-Simulation Analysis | `Analysis stages/CoSimulationAnalysis` |
+| ROM Analysis | `Analysis stages/ROMAnalysis` |
+| Optimization Analysis | `Analysis stages/OptimizationAnalysis` |
 
 Each sets its `analysis_stage` type string to the corresponding Kratos application module.
 

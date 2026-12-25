@@ -16,7 +16,11 @@ The toolbar buttons are covered in detail in [The Toolbar](/guide/toolbar). In s
 | --- | --- |
 | **Generate** | Execute every node (`onExecute`) to compute the resulting JSON. |
 | **Save** / **Load** | Download / restore the full graph as `graph.json`. |
+| **Import Params** | Import a Kratos single-stage or multi-stage `ProjectParameters.json` onto the canvas. |
+| **Templates** | Load a ready-to-edit Kratos 10.4 starter template. |
+| **Validate** | Run preflight validation and list required Kratos applications. |
 | **Export** / **Import** | Save / restore only the currently selected nodes (a reusable "selection"). |
+| **Clear** | Wipe the canvas and reset the preflight summary. |
 | **Viewer** | Toggle the live JSON side panel. |
 | **+** | Add a `JSONView` node to the canvas. |
 

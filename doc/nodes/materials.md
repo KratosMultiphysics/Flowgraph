@@ -10,24 +10,35 @@ Directory: `public/js/nodes/materials/`
 
 | Node | Type | Purpose |
 | --- | --- | --- |
-| Newtonian | `Materials/Newtonian` | Newtonian fluid material. |
-| Material (base) | — | Base class shared by material nodes. |
+| Newtonian | `Materials/Newtonian` | Newtonian fluid (2D/3D, presets, optional weak compressibility). |
+| Herschel-Bulkley | `Materials/Fluid/HerschelBulkley` | Non-Newtonian fluid (2D/3D). |
 | Material Writer | `Materials/Material Writer` | Serialises the connected materials into the Kratos materials JSON. |
 
 ## Structural-mechanics constitutive laws
 
-Directory: `public/js/nodes/materials/structural_mechanics/`
+Directory: `public/js/nodes/materials/structural_mechanics/` & `materials/additional_materials.js`
 
 | Node | Type | Family |
 | --- | --- | --- |
 | Elastic Isotropic 3D | `Materials/StructuralMechanics/ElasticIsotropic3D` | Elastic |
-| Linear Plane Strain | `Materials/StructuralMechanics/LinearPlaneStrain` | Elastic (2D) |
-| Linear Plane Stress | `Materials/StructuralMechanics/LinearPlaneStress` | Elastic (2D) |
-| Small Strain Isotropic Plasticity 3D | `Materials/StructuralMechanics/SmallStrainIsotropicPlasticity3D` | Plasticity |
-| Finite Strain Isotropic Plasticity 3D | `Materials/StructuralMechanics/FiniteStrainIsotropicPlasticity3D` | Plasticity |
-| Small Strain Isotropic Damage 3D | `Materials/StructuralMechanics/SmallStrainIsotropicDamage3D` | Damage |
-| Small Strain Isotropic Damage Plane Strain | `Materials/StructuralMechanics/SmallStrainIsotropicDamagePlaneStrain` | Damage (2D) |
-| Small Strain Isotropic Damage Plane Stress | `Materials/StructuralMechanics/SmallStrainIsotropicDamagePlaneStress` | Damage (2D) |
+| Linear Plane Strain / Stress | `Materials/StructuralMechanics/LinearPlaneStrain`, `LinearPlaneStress` | Elastic (2D) |
+| HyperElastic (Neo-Hookean) | `Materials/StructuralMechanics/HyperElastic` | Finite strain |
+| Kirchhoff Saint-Venant 3D | `Materials/StructuralMechanics/KirchhoffSaintVenant3D` | Finite strain |
+| Orthotropic Elastic | `Materials/StructuralMechanics/OrthotropicElastic` | Anisotropic |
+| Truss Material | `Materials/StructuralMechanics/TrussMaterial` | 1D Truss |
+| Timoshenko Beam | `Materials/StructuralMechanics/TimoshenkoBeam` | 2D/3D Beam with section calculator |
+| Shell Material | `Materials/StructuralMechanics/ShellMaterial` | Shell (`THICKNESS`) |
+| Small / Finite Strain Isotropic Plasticity 3D | `Materials/StructuralMechanics/SmallStrainIsotropicPlasticity3D`, `FiniteStrainIsotropicPlasticity3D` | Plasticity |
+| Small Strain Isotropic Damage (3D / 2D) | `Materials/StructuralMechanics/SmallStrainIsotropicDamage3D`, `…PlaneStrain`, `…PlaneStress` | Damage |
+
+## Thermal, GeoMechanics, DEM & MPM
+
+| Node | Type | Application |
+| --- | --- | --- |
+| Thermal Material | `Materials/ConvectionDiffusion/ThermalMaterial` | ConvectionDiffusionApplication |
+| GeoMechanics Mohr-Coulomb | `Materials/GeoMechanics/MohrCoulombSoil` | GeoMechanicsApplication |
+| DEM Particle Material | `Materials/DEM/DEMMaterial` | DEMApplication |
+| MPM Elastic Material | `Materials/MPM/MPMElasticMaterial` | MPMApplication |
 
 ### Dynamic yield-surface properties
 
