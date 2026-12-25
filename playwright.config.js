@@ -18,6 +18,9 @@ export default defineConfig({
     baseURL: 'http://localhost:8182',
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
+    ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+      ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } }
+      : {}),
   },
   webServer: {
     command: 'node app.js',

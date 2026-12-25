@@ -1,6 +1,7 @@
 # Node Reference — Overview
 
-FlowGraph ships ~85 node types. Each corresponds to a Kratos concept and produces a fragment of the
+FlowGraph ships ~150+ node types synced with **Kratos v10.4.4**, **GiDInterface v10.4.3**, and
+**VSCode-MDPA-Preview v6.10.0**. Each corresponds to a Kratos concept and produces a fragment of the
 final `ProjectParameters.json`; connections between nodes express the references between those
 fragments. Nodes are auto-discovered from
 [`public/js/nodes/`](https://github.com/loumalouomega/Flowgraph/tree/master/public/js/nodes) —
@@ -12,12 +13,12 @@ the directory layout mirrors the categories in the right-click **Add Node** menu
 
 | Category | Directory | What it contains |
 | --- | --- | --- |
-| [Analysis stages & orchestrators](/nodes/analysis-stages) | `analysis_stages/`, `orchestrators/` | Top-level drivers: the sequential orchestrator and per-physics analysis stages. |
-| [Solvers](/nodes/solvers) | `solvers/` | Fluid, structural, thermal and potential-flow solvers; serial & MPI linear solvers; time stepping; formulations. |
-| [Materials & constitutive laws](/nodes/materials) | `materials/` | Newtonian fluids and structural-mechanics constitutive laws (elastic, plasticity, damage). |
-| [Processes](/nodes/processes) | `processes/` | Boundary-condition and assignment processes, generic and per-physics. |
-| [Model parts & modelers](/nodes/modelparts) | `modelparts/`, `modelers/` | Reading meshes and building/transforming the model. |
-| [IO, lists & utilities](/nodes/io-and-utilities) | `IO/`, `lists/`, `maps/`, `selectors/`, `utilities/` | Import/export, container nodes, element/condition selectors, helpers. |
+| [Analysis stages & orchestrators](/nodes/analysis-stages) | `analysis_stages/`, `orchestrators/` | Top-level drivers: sequential orchestrator and 15+ per-physics analysis stages (Structural, Fluid, Convection-Diffusion, Potential Flow, FSI, GeoMechanics, Shallow Water, DEM, MPM, CHT, Buoyancy, Thermo-Mechanical, Co-Simulation, ROM, Optimization). |
+| [Solvers](/nodes/solvers) | `solvers/` | Physics solvers, serial & MPI linear solvers, adaptive CFL time stepping, fluid formulations, contact & FSI coupling settings. |
+| [Materials & constitutive laws](/nodes/materials) | `materials/` | Fluid (Newtonian 2D/3D, Herschel-Bulkley), structural (elastic, plasticity, damage, hyperelastic, Kirchhoff, orthotropic, truss, Timoshenko beam with section calculator, shell), thermal, geomechanics, DEM, and MPM materials. |
+| [Processes & outputs](/nodes/processes) | `processes/`, `output_processes/` | Core, Structural, Contact, Fluid, Thermal & Potential Flow processes (with enable/disable toggles); GiD, VTK, VTU, JSON, Point, Line, CSV, HDF5, EnSight & Fluid postprocess outputs. |
+| [Model parts & modelers](/nodes/modelparts) | `modelparts/`, `modelers/` | Reading `.mdpa`/`.med` meshes and modelers (`ImportMDPAModeler`, `ImportObjModeler`, `MmgModeler`, `DeleteModelPartsModeler`). |
+| [IO, lists & utilities](/nodes/io-and-utilities) | `IO/`, `lists/`, `maps/`, `selectors/`, `utilities/` | Case export (`ProjectParameters.json`, `Materials.json`, `MainKratos.py`), RFC 7386 `AdditionalSettings` JSON Merge Patch, container nodes, and element/condition databases. |
 
 ## How a node works
 
@@ -31,8 +32,9 @@ Each node is a small ES module that:
 
 For example, the base **Analysis stage** node
 ([`analysis_stages/base/analysis_stage.js`](https://github.com/loumalouomega/Flowgraph/blob/master/public/js/nodes/analysis_stages/base/analysis_stage.js))
-takes Problem Data, Solver Settings, Processes and Output Processes as inputs and emits the
-`stages` + `orchestrator` structure of a Kratos case.
+takes Problem Data, Solver Settings, Processes, Output Processes, Modelers, and Additional Settings
+and emits either a standard single-stage `ProjectParameters.json` or a multi-stage `orchestrator` +
+`stages` document when stages are chained.
 
 ## Slot types & colours
 

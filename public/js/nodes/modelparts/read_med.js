@@ -1,7 +1,15 @@
-import h5wasm from "https://cdn.jsdelivr.net/npm/h5wasm@0.4.9/dist/esm/hdf5_hl.js";
-
-const Module = await h5wasm.ready;
-const { FS } = Module;
+let _h5wasmPromise = null;
+async function getH5Wasm() {
+    if (!_h5wasmPromise) {
+        _h5wasmPromise = import("https://cdn.jsdelivr.net/npm/h5wasm@0.4.9/dist/esm/hdf5_hl.js")
+            .then(async (mod) => {
+                const h5wasm = mod.default;
+                const Module = await h5wasm.ready;
+                return { h5wasm, FS: Module.FS };
+            });
+    }
+    return _h5wasmPromise;
+}
 
 class ReadMed {
     constructor() {
@@ -20,7 +28,7 @@ class ReadMed {
         this.input_manager.type = 'file';
         this.input_manager.addEventListener('change', this.onSelection.bind(this));
 
-        this.mp_select = this.addWidget("button", "Load Mdpa", "", function (value, widget, node) {
+        this.mp_select = this.addWidget("button", "Load Med", "", function (value, widget, node) {
             node.input_manager.click();
         });
 
@@ -100,7 +108,8 @@ class ReadMed {
     }
 
     onReaderLoad(file) {
-        return ({ target: { result } }) => {
+        return async ({ target: { result } }) => {
+            const { h5wasm, FS } = await getH5Wasm();
             FS.writeFile(`${file.name}`, new Uint8Array(result));
             let f = new h5wasm.File(`${file.name}`, "r");
 

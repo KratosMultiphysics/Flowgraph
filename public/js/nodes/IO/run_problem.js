@@ -59,6 +59,10 @@ class RunProblem {
     async onExecute() {
         var that = this;
         var project_parameters = this.getInputData(0);
+        if (project_parameters === undefined || project_parameters === null) {
+            this._debug.value = "No input connected";
+            return;
+        }
 
         this._debug.value = "Loading...";
 

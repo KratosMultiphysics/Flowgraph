@@ -4,191 +4,103 @@ class ConvectionDiffusionSolver extends Solver {
     constructor() {
         super();
 
-        // node configuration
-        this.size = this.computeSize();
+        this.addInput("Modelpart settings", "model_import_settings");    // 0
+        this.addInput("Materials settings", "material_import_settings"); // 1
+        this.addInput("Modelpart name", "string");                       // 2
+        this.addInput("Linear solver", "linear_solver_settings");        // 3
+        this.addInput("Time stepping", "time");                          // 4
 
-        // set inputs
-        let iidx = 0;
-        this.imod = iidx++;
-        this.addInput("Modelpart settings", "model_import_settings", {
-            //"glyph": {
-            //    shape: "\uf6cf",
-            //    font: '900 10px "Font Awesome 5 Free"',
-            //    width: 9,
-            //    height: 10
-            //}
-        });
-        this.ivolmp = iidx++;
-        this.addInput("Volume submodelpart", "modelpart");
-        this.iskinmp = iidx++;
-        this.addInput("Skin submodelparts", "modelparts");
-        this.inskinmp = iidx++;
-        this.addInput("NonSkin submodelparts", "modelparts");
-        this.ilinsol = iidx++;
-        this.addInput("Linear solver", "linear_solver_settings");
-        this.imat = iidx++;
-        this.addInput("Materials settings", "material_import_settings");
-        this.itime = iidx++;
-        this.addInput("Time stepping", "time");
-        this.iformulation = iidx++;
-        this.addInput("Formulation", "formulation");
-
-        // set outputs
-
-        let oidx = 0;
-        this.osolver = oidx++;
         this.addOutput("Solver", "solver_settings");
 
-        // properties
-
         this.properties = {
-            "solver_type": "",
-            "echo_level": -1,
-            "compute_reactions": true,
-
-            "analysis_type": "",
-
-            "solution_relative_tolerance": -1,
-            "solution_absolute_tolerance": -1,
-            "residual_relative_tolerance": -1,
-            "residual_absolute_tolerance": -1,
-
-            "domain_size": -1,
-            "model_import_settings": {},
-            "model_part_name": "",
-
-            "material_import_settings": {},
-
+            "solver_type": "stationary",
+            "analysis_type": "linear",
+            "time_integration_method": "implicit",
+            "domain_size": 2,
+            "echo_level": 0,
+            "buffer_size": 2,
+            "compute_reactions": false,
+            "maximum_iterations": 10,
+            "solution_relative_tolerance": 1.0e-4,
+            "solution_absolute_tolerance": 1.0e-9,
+            "residual_relative_tolerance": 1.0e-4,
+            "residual_absolute_tolerance": 1.0e-9,
+            "model_import_settings": {
+                "input_type": "mdpa",
+                "input_filename": "ThermalModelPart"
+            },
+            "model_part_name": "ThermalModelPart",
+            "material_import_settings": {
+                "materials_filename": "ThermalMaterials.json"
+            },
             "linear_solver_settings": {},
-            "time_stepping": {},
-
-            "convection_diffusion_variables" : {
-                "density_variable"              : "DENSITY",
-                "diffusion_variable"            : "CONDUCTIVITY",
-                "unknown_variable"              : "TEMPERATURE",
-                "volume_source_variable"        : "HEAT_FLUX",
-                "surface_source_variable"       : "FACE_HEAT_FLUX",
-                "projection_variable"           : "PROJECTED_SCALAR1",
-                "convection_variable"           : "CONVECTION_VELOCITY",
-                "gradient_variable"             : "TEMPERATURE_GRADIENT",
-                "mesh_velocity_variable"        : "MESH_VELOCITY",
-                "transfer_coefficient_variable" : "TRANSFER_COEFFICIENT",
-                "velocity_variable"             : "VELOCITY",
-                "specific_heat_variable"        : "SPECIFIC_HEAT",
-                "reaction_variable"             : "REACTION_FLUX",
-                "reaction_gradient_variable"    : "REACTION"
+            "time_stepping": {
+                "time_step": 1.0
+            },
+            "convection_diffusion_variables": {
+                "density_variable": "DENSITY",
+                "diffusion_variable": "CONDUCTIVITY",
+                "unknown_variable": "TEMPERATURE",
+                "volume_source_variable": "HEAT_FLUX",
+                "surface_source_variable": "FACE_HEAT_FLUX",
+                "projection_variable": "PROJECTED_SCALAR1",
+                "convection_variable": "CONVECTION_VELOCITY",
+                "gradient_variable": "TEMPERATURE_GRADIENT",
+                "mesh_velocity_variable": "MESH_VELOCITY",
+                "transfer_coefficient_variable": "TRANSFER_COEFFICIENT",
+                "velocity_variable": "VELOCITY",
+                "specific_heat_variable": "SPECIFIC_HEAT",
+                "reaction_variable": "REACTION_FLUX",
+                "reaction_gradient_variable": "REACTION"
             }
         };
 
-        this.echo_level = this.addWidget("combo", "Echo level", 0, function(v) {}, {
+        this.solver_type = this.addWidget("combo", "Solver Type", this.properties["solver_type"], {
+            property: "solver_type",
+            values: ["stationary", "transient", "explicit", "semi_eulerian"]
+        });
+        this.analysis_type = this.addWidget("combo", "Analysis Type", this.properties["analysis_type"], {
+            property: "analysis_type",
+            values: ["linear", "non_linear"]
+        });
+        this.domain_size = this.addWidget("combo", "Domain Size", this.properties["domain_size"], {
+            property: "domain_size",
+            values: [2, 3]
+        });
+        this.echo_level = this.addWidget("combo", "Echo level", this.properties["echo_level"], {
+            property: "echo_level",
             values: [0, 1, 2, 3]
         });
-        this.compute_reactions = this.addWidget("combo", "Compute reactions", false, function(v) {}, {
-            values: [false, true]
+        this.buffer_size = this.addWidget("number", "Buffer size", this.properties["buffer_size"], {
+            property: "buffer_size", min: 1, max: 10, step: 1, precision: 0
         });
-        this.maximum_iterations = this.addWidget("number", "Maximum iterations", 10, function(v) {}, {
-		min: 1, max: 100, step: 10
+        this.compute_reactions = this.addWidget("toggle", "Compute reactions", this.properties["compute_reactions"], { property: "compute_reactions" });
+        this.maximum_iterations = this.addWidget("number", "Max iterations", this.properties["maximum_iterations"], {
+            property: "maximum_iterations", min: 1, max: 200, step: 1, precision: 0
         });
-        this.solution_relative_tolerance = this.addWidget("combo", "Solution REL tol ", 1e-3, function(v) {}, {
-            values: [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6,]
-        });
-        this.solution_absolute_tolerance = this.addWidget("combo", "Solution ABS tol", 1e-5, function(v) {}, {
-            values: [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6,]
-        });
-        this.residual_relative_tolerance = this.addWidget("combo", "Residual REL tol ", 1e-3, function(v) {}, {
-            values: [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6,]
-        });
-        this.residual_absolute_tolerance = this.addWidget("combo", "Residual ABS tol", 1e-5, function(v) {}, {
-            values: [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6,]
-        });
+
+        this.serialize_widgets = true;
+        this.size = this.computeSize();
     }
 
     onExecute() {
         this._value = Object.assign({}, this.properties);
-        let val;
-        let idx;
+        this._value["domain_size"] = parseInt(this.domain_size.value, 10);
+        this._value["echo_level"] = parseInt(this.echo_level.value, 10);
+        this._value["buffer_size"] = Math.round(this.buffer_size.value);
+        this._value["maximum_iterations"] = Math.round(this.maximum_iterations.value);
 
-        idx = this.imod;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx)["mp_name"];
-            this._value["model_part_name"] = val;
-        }
+        if (this.getInputData(0) !== undefined) this._value["model_import_settings"] = this.getInputData(0);
+        if (this.getInputData(1) !== undefined) this._value["material_import_settings"] = this.getInputData(1);
+        if (this.getInputData(2) !== undefined) this._value["model_part_name"] = this.getInputData(2);
+        if (this.getInputData(3) !== undefined) this._value["linear_solver_settings"] = this.getInputData(3);
+        if (this.getInputData(4) !== undefined) this._value["time_stepping"] = this.getInputData(4);
 
-        idx = this.imod;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx)["linear"];
-            this._value["analysis_type"] = val;
-        }
-
-        idx = this.imod;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx)["dim"];
-            this._value["domain_size"] = val;
-        }
-
-        idx = this.imod;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx);
-            this._value["model_import_settings"] = val;
-        }
-
-        idx = this.ivolmp;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx)["smp_name"];
-            this._value["volume_model_part_name"] = val;
-        }
-
-        idx = this.iskinmp;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx);
-            this._value["skin_parts"] = val;
-        }
-
-        idx = this.inskinmp;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx);
-            this._value["no_skin_parts"] = val;
-        }
-
-        idx = this.ilinsol;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx);
-            this._value["linear_solver_settings"] = val;
-        }
-
-        idx = this.itime;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx);
-            this._value["time_stepping"] = val;
-        }
-
-        idx = this.imat;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx);
-            this._value["material_import_settings"] = val;
-        }
-
-        idx = this.iformulation;
-        if (this.getInputData(idx) != undefined) {
-            val = this.getInputData(idx)["type"];
-            this._value["solver_type"] = val;
-            val = this.getInputData(idx)["formulation"];
-            this._value["formulation"] = val;
-        }
-
-        this._value["echo_level"] = this.echo_level.value;
-        this._value["compute_reactions"] = this.compute_reactions.value;
-        this._value["maximum_iterations"] = this.maximum_iterations.value;
-        this._value["solution_relative_tolerance"] = this.solution_relative_tolerance.value;
-        this._value["solution_absolute_tolerance"] = this.solution_absolute_tolerance.value;
-        this._value["residual_relative_tolerance"] = this.residual_relative_tolerance.value;
-        this._value["residual_absolute_tolerance"] = this.residual_absolute_tolerance.value;
-
-        this.setOutputData(this.osolver, this._value);
+        this.setOutputData(0, this._value);
     }
 }
 
 ConvectionDiffusionSolver.title = "Convection-diffusion solver";
-ConvectionDiffusionSolver.desc = "Properties for the convection-diffusion solver";
+ConvectionDiffusionSolver.desc = "Kratos 10.4 ConvectionDiffusionApplication solver (stationary, transient, explicit, semi-eulerian).";
 
 LiteGraph.registerNodeType("Solvers/Convection-diffusion/ConvectionDiffusionSolver", ConvectionDiffusionSolver);

@@ -32,12 +32,21 @@ Then open **<http://localhost:8182>** in your browser.
 
 - 🧩 **Visual, node-based configuration** — build a Kratos case by connecting nodes; the graph *is*
   the configuration.
-- ⚙️ **Rich Kratos node library** (~85 node types) — analysis stages & orchestrators, fluid /
-  structural / thermal / potential-flow solvers, serial & MPI linear solvers, constitutive laws
-  (elastic, plasticity, damage), boundary-condition processes, modelers and output processes.
-- 🔁 **Round-trip** — import an existing `ProjectParameters.json` and FlowGraph reconstructs the
-  graph, or export the current graph as a zipped, ready-to-run case.
-- 🖥️ **Live JSON viewer** — inspect the generated JSON as you build.
+- ⚙️ **Comprehensive Kratos 10.4 node library** — analysis stages & orchestrators (Structural,
+  Fluid, Convection-Diffusion, Potential Flow, FSI, GeoMechanics, Shallow Water, DEM, MPM, CHT,
+  Buoyancy, Co-Simulation, ROM, Optimization), serial & MPI linear solvers, constitutive laws
+  (elastic, plasticity, damage, hyperelastic, beam/truss/shell, thermal, geomechanics, DEM, MPM),
+  boundary-condition & contact processes (with enable/disable toggles), modelers (`ImportMDPAModeler`,
+  `ImportObjModeler`, `MmgModeler`), and output processes (`GiD`, `VTK`, `VTU`, `JSON`, `Point`,
+  `Line`, `CSV`, `HDF5`, `EnSight`, fluid drag/y+/CFL).
+- 🔁 **Two-way `ProjectParameters.json` round-trip** — import single-stage or multi-stage Kratos
+  `ProjectParameters.json` files (including seamless embedding in
+  [VSCode-MDPA-Preview](https://github.com/loumalouomega/VSCode-MDPA-Preview)), edit visually, and
+  export a zipped case with `ProjectParameters.json`, `Materials.json`, and `MainKratos.py`.
+- 🧭 **Starter templates & preflight validation** — launch from ready-made Kratos 10.4 templates,
+  validate MPI/solver compatibility, and inspect required Kratos applications live.
+- 🖥️ **Live JSON viewer & JSON Merge Patch overrides** — inspect generated JSON and attach RFC 7386
+  `AdditionalSettings` patches as you build.
 - 🚀 **No build step** — a small Node/Express server serves the editor; launch it with one command.
 
 ## Installation

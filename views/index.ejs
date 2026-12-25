@@ -33,15 +33,21 @@
                         </label>
                         <label id='play-graph' class='float-btn btn-blue'>Generate</label>
                         <label id='save-graph' class='float-btn'>Save</label>
-                        <label class='float-btn'>Load<input type='file' id='load-graph' style='display:none'></label>
+                        <label class='float-btn'>Load<input type='file' id='load-graph' accept='.json' style='display:none'></label>
+                        <label class='float-btn'>Import Params<input type='file' id='import-pp' accept='.json' style='display:none'></label>
+                        <select id='template-select' class='float-btn' style='height:28px; cursor:pointer;' title='Load a starter Kratos 10.4 template'>
+                            <option value=''>Templates…</option>
+                            <option value='structural_static'>Structural Static (Non-Linear)</option>
+                            <option value='fluid_monolithic'>Fluid Monolithic (QSVMS)</option>
+                            <option value='convection_diffusion'>Convection-Diffusion (Thermal)</option>
+                            <option value='geomechanics_upw'>GeoMechanics (U-Pw)</option>
+                        </select>
+                        <label id='validate-graph' class='float-btn'>Validate</label>
                         <label id='expt-group' class='float-btn'>Export</label>
-                        <label class='float-btn'>Import<input type='file' id='impt-group' style='display:none'></label>
+                        <label class='float-btn'>Import<input type='file' id='impt-group' accept='.json' style='display:none'></label>
+                        <label id='clear-graph' class='float-btn'>Clear</label>
                         <label class='float-btn float-btn-left' onclick='openNav()'>Viewer</label>
                         <label class='float-btn float-btn-right' style='min-width:40px' onclick=addViewerNode()>+</label>
-
-                        <!-- Disable KRATOS-LLM connection until we have a stable model -->
-                        <!-- <label class='float-btn float-btn-left' onclick='llamaCall()'>KTS-LLM</label>
-                        <input id='kratos-llm' class='float-inpt float-inpt-right' style='min-width:120px'></label> -->
                      </span>
                 </div>
                 <div class="tools tools-right">
@@ -56,6 +62,7 @@
             </div>
 
             <div class="sidepanel" id="side-viewer" toggled="collapsed">
+                <div id="preflight-summary" style="display:none; padding:10px 12px; font-size:12px; border-bottom:1px solid #333; background:#1e1e1e; color:#ddd;"></div>
                 <pre id="json-display"></pre>
             </div>
         </div>
@@ -111,6 +118,8 @@
     <% }); %>
 
     <!-- Initialize interface -->
+    <script type="text/javascript" src="js/templates.js"></script>
+    <script type="text/javascript" src="js/preflight.js"></script>
     <script type="text/javascript" src="js/demos.js"></script>
     <script type="text/javascript" src="js/code.js"></script>
 </body>

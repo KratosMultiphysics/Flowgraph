@@ -86,6 +86,27 @@ class DeleteModelPartsModeler extends Modeler {
 
         this.size = this.computeSize();
     }
+
+    onExecute() {
+        const toDelete = [];
+        for (let widget of this._output_slector_map) {
+            if (widget.value === "Delete") {
+                toDelete.push(widget.name);
+            }
+        }
+        const connectedName = this.getInputData(0);
+        if (connectedName && toDelete.length === 0) {
+            toDelete.push(connectedName);
+        }
+        const output = {
+            "name": "KratosMultiphysics.modelers.delete_model_parts_modeler.DeleteModelPartsModeler",
+            "parameters": {
+                "echo_level": 0,
+                "model_part_names": toDelete
+            }
+        };
+        this.setOutputData(0, [output]);
+    }
 }
 
 DeleteModelPartsModeler.title = "Delete model parts modeler";

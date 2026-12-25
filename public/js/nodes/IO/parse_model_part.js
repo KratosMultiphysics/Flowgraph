@@ -25,29 +25,33 @@ class ParseModelPart {
     }
 
     onExecute() {
+        if (!this.mpname || !this.filename) {
+            return;
+        }
         const out = {
             "mp_name": this.mpname.value,
             "mp_settings": {
                 "input_type": "mdpa",
-                "input_file": this.filename.split('.')[0]
+                "input_filename": this.filename.split('.')[0]
             },
             "dim": this.dim,
             "submodelparts": this.properties["submodelpart_list"]
-        }
+        };
         this.setOutputData(0, out);
-        for (let i = 1; i < this.outputs.length; ++i) {
-            const out = {
-                "mp_name": this.mpname.value,
-                "smp_name": this.outputs[i].name
+        if (this.outputs) {
+            for (let i = 1; i < this.outputs.length; ++i) {
+                const smpOut = {
+                    "mp_name": this.mpname.value,
+                    "smp_name": this.outputs[i].name
+                };
+                this.setOutputData(i, smpOut);
             }
-            this.setOutputData(i, out);
         }
     }
 
     onSelection(e) {
-
         // Nothing happens until file is opened and node is configured
-        const [file] = event.target.files;
+        const [file] = e.target.files;
         if (!file) {
             return;
         }
@@ -56,9 +60,10 @@ class ParseModelPart {
         reader.readAsText(file);
 
         // Continue
-        this.mpname = this.addWidget("text", "Modelpart", "UNSET", function(v) {}, {});
-
-    };
+        if (!this.mpname) {
+            this.mpname = this.addWidget("text", "Modelpart", "UNSET", function(v) {}, {});
+        }
+    }
 
     onReaderLoad(file) {
         return ({
@@ -110,6 +115,6 @@ class ParseModelPart {
     }
 }
 
-ParseModelPart.title = "Parse MDPA file";
-ParseModelPart.desc = "Parses a Modelpars (.mdpa) file";
+ParseModelPart.title = "Input Modelpart";
+ParseModelPart.desc = "Parses a Kratos ModelPart (.mdpa) file";
 LiteGraph.registerNodeType("IO/Parse Modelpart", ParseModelPart);

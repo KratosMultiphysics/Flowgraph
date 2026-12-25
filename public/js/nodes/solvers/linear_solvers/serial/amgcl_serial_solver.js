@@ -18,7 +18,11 @@ class AMGCLSolver {
             "pre_sweeps": 1,
             "post_sweeps": 1,
             "use_gpgpu": false,
-            "preconditioner_type": "amg"
+            "coarsening_type": "aggregation",
+            "smoother_type": "ilu0",
+            "krylov_type": "lgmres",
+            "preconditioner_type": "amg",
+            "use_amg_preconditioning": true
         };
         var that = this;
 
