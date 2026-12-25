@@ -1,17 +1,17 @@
 import { InputList } from "/js/nodes/lists/input_list.js";
 
-class SubmodelPartsList extends InputList {
+class SubmodelpartsList extends InputList {
     constructor() {
         super();
     }
 
     setIOType() {
         this.input_type = "string";
-        this.output_type = "string";
+        this.output_type = "array";
     }
 }
 
-SubmodelPartsList.title = "List of Submodelparts";
-SubmodelPartsList.desc = "Merges several submodelparts into a list";
+SubmodelpartsList.title = "List of submodelparts";
+SubmodelpartsList.desc = "Merges several submodelpart names into an array.";
 
-LiteGraph.registerNodeType("Lists/Submodelparts", SubmodelPartsList);
+LiteGraph.registerNodeType("Lists/Submodelparts", SubmodelpartsList);

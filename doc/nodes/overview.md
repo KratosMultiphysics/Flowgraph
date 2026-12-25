@@ -1,6 +1,6 @@
 # Node Reference — Overview
 
-FlowGraph ships ~150+ node types synced with **Kratos v10.4.4**, **GiDInterface v10.4.3**, and
+FlowGraph ships ~130+ node types synced with **Kratos v10.4.4**, **GiDInterface v10.4.3**, and
 **VSCode-MDPA-Preview v6.10.0**. Each corresponds to a Kratos concept and produces a fragment of the
 final `ProjectParameters.json`; connections between nodes express the references between those
 fragments. Nodes are auto-discovered from

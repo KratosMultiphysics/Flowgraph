@@ -60,11 +60,28 @@ function generateMainKratosPy(doc) {
         ].join("\n");
     }
 
+    const STAGE_MODULE_TO_CLASS = {
+        "analysis_stage": "AnalysisStage",
+        "structural_mechanics_analysis": "StructuralMechanicsAnalysis",
+        "fluid_dynamics_analysis": "FluidDynamicsAnalysis",
+        "convection_diffusion_analysis": "ConvectionDiffusionAnalysis",
+        "potential_flow_analysis": "PotentialFlowAnalysis",
+        "fsi_analysis": "FSIAnalysis",
+        "geomechanics_analysis": "GeoMechanicsAnalysis",
+        "shallow_water_analysis": "ShallowWaterAnalysis",
+        "DEM_analysis_stage": "DEMAnalysisStage",
+        "mpm_analysis": "MPMAnalysis",
+        "co_simulation_analysis": "CoSimulationAnalysis",
+        "rom_analysis": "RomAnalysis",
+        "optimization_analysis": "OptimizationAnalysis"
+    };
+
     const parts = stageModule.split(".");
     const modulePath = parts.join(".");
-    const className = parts[parts.length - 1]
+    const modStem = parts[parts.length - 1];
+    const className = STAGE_MODULE_TO_CLASS[modStem] || modStem
         .split("_")
-        .map(s => s.charAt(0).toUpperCase() + s.slice(1))
+        .map(s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "")
         .join("");
 
     return checkPrelude + [
@@ -79,6 +96,8 @@ function generateMainKratosPy(doc) {
         ""
     ].join("\n");
 }
+
+window.generateMainKratosPy = generateMainKratosPy;
 
 class DownloadProblem {
     constructor() {

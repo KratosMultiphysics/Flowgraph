@@ -12,7 +12,7 @@ class CombineMaterialsModelparts {
         this.size = this.computeSize();
 
         this.addInput("Material 0", "material");
-        this.addInput("Modelpart 0", "modelpart");
+        this.addInput("Modelpart 0", "modelpart,string");
         this.addOutput("Materials", "materials_list");
         this.icount = 2;
     }
@@ -43,7 +43,7 @@ class CombineMaterialsModelparts {
 
             const idx = Math.floor(this.icount / 2);
             this.addInput("Material " + idx, "material");
-            this.addInput("Modelpart " + idx, "modelpart");
+            this.addInput("Modelpart " + idx, "modelpart,string");
             this.icount += 2;
         }
     }

@@ -4,83 +4,51 @@ class ApplyInletProcess extends Process {
     constructor() {
         super();
 
-        this.addInput("model_part","string");
-        this.addOutput("Process","process_list");
-
-        this.variable_name = this.addWidget("string","Variable", "VELOCITY", function(v){} );
-        this.modulus = this.addWidget("string","Modulus", "", function(v){} );
-        this.direction = this.addWidget("string","Direction", "automatic_inwards_normal", function(v){} );
-
-        this.variable_name.tooltip = (w) => {
-            let help_tooltip = {
-                "title": `${w.name}`,
-                "value": `${w.value}`,
-                "descp": [
-                    "Name of the target variable of the process.",
-                ],
-            }
-
-            return help_tooltip;
-        }
-
-        this.modulus.tooltip = (w) => {
-            let help_tooltip = {
-                "title": `${w.name}`,
-                "value": `${w.value}`,
-                "descp": [
-                    "Modulus of the value that will be assigned to the targeted variable",
-                    "Can be assigned as a number or function of x,y,z and t",
-                ],
-            }
-
-            return help_tooltip;
-        }
-
-        this.direction.tooltip = (w) => {
-            let help_tooltip = {
-                "title": `${w.name}`,
-                "value": `${w.value}`,
-                "descp": [
-                    "Defines the direction of the variable. It can be assigned as",
-                    "a vector or using one of the following predefined strings:",
-                    "\t - automatic_inwards_normal",
-                    "\t - automatic_outwards_normal"
-                ],
-            }
-
-            return help_tooltip;
-        }
+        this.addInput("model_part", "string");
+        this.addOutput("Process", "process_list");
 
         this.properties = {
-            "interval" : [0, 1e30]
-        }
+            "model_part_name": "",
+            "variable_name": "VELOCITY",
+            "modulus": "1.0",
+            "direction": "automatic_inwards_normal",
+            "interval": [0.0, "End"]
+        };
+
+        this.addEnabledWidget();
+        this.variable_name = this.addWidget("string", "Variable", this.properties["variable_name"], { property: "variable_name" });
+        this.modulus = this.addWidget("string", "Modulus", this.properties["modulus"], { property: "modulus" });
+        this.direction = this.addWidget("string", "Direction", this.properties["direction"], { property: "direction" });
 
         this.serialize_widgets = true;
         this.size = this.computeSize();
     }
 
-    onExecute = function() {
-        let output = {
-            "python_module" : "apply_inlet_process",
-            "kratos_module" : "KratosMultiphysics.FluidDynamicsApplication"
+    onExecute() {
+        if (!this.isEnabled()) {
+            this.setOutputData(0, []);
+            return;
         }
+        const params = Object.assign({}, this.properties);
+        const mp = this.getInputData(0);
+        if (mp !== undefined) params["model_part_name"] = mp;
+        params["variable_name"] = this.variable_name.value;
+        const rawMod = this.modulus.value;
+        params["modulus"] = (typeof rawMod === "string" && rawMod.trim() !== "" && !isNaN(Number(rawMod))) ? Number(rawMod) : rawMod;
+        params["direction"] = this.direction.value;
 
-        output["Parameters"] = this.properties
-        output["Parameters"]["model_part_name"] = this.getInputData(0)
-        output["Parameters"]["variable_name"] = this.variable_name.value
-        output["Parameters"]["modulus"] = this.modulus.value
-        output["Parameters"]["direction"] = this.direction.value
-
-        this.setOutputData(0, [output]);
-    };
+        this.setOutputData(0, [{
+            "python_module": "apply_inlet_process",
+            "kratos_module": "KratosMultiphysics.FluidDynamicsApplication",
+            "process_name": "ApplyInletProcess",
+            "Parameters": params
+        }]);
+    }
 }
 
-// Set the node name and the description
 ApplyInletProcess.title = "Apply inlet process";
-ApplyInletProcess.doc_ref = "https://kratosmultiphysics.github.io/Kratos/pages/Kratos/Processes/General/AnalysisStage.html"
-ApplyInletProcess.desc = "Define inlet.";
+ApplyInletProcess.doc_ref = "https://kratosmultiphysics.github.io/Kratos/pages/Kratos/Processes/General/AnalysisStage.html";
+ApplyInletProcess.desc = "Define fluid inlet velocity boundary condition.";
 ApplyInletProcess.doc = `<span class='glyph-solid'>&#xf02d</span> <a href="${ApplyInletProcess.doc_ref}">Apply Inlet Process</a>`;
 
 LiteGraph.registerNodeType("Processes/Fluid dynamics/ApplyInletProcess", ApplyInletProcess);
-
-console.log("ApplyInletProcess node created"); //helps to debug

@@ -152,3 +152,102 @@ test('disabled process is omitted and AdditionalSettings JSON patch merges clean
   expect(Object.keys(res.processes)).toHaveLength(0);
   expect(res.solver_settings.solver_type).toBe('static');
 });
+
+test('Round 2: legacy processes preserve model_part_name and value across ProjectParameters round-trip', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+
+  const res = await page.evaluate(() => {
+    const tpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.structural_static.params));
+    window.graph.configure_project_parameters(tpl);
+    window.graph.runStep();
+    const exportNode = window.graph._nodes.find((n) => n.type === 'IO/DownloadProblem');
+    const out = exportNode.value;
+    const constraint = out.processes.constraints_process_list[0].Parameters;
+    const load = out.processes.loads_process_list[0].Parameters;
+
+    const fluidTpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.fluid_monolithic.params));
+    window.graph.configure_project_parameters(fluidTpl);
+    window.graph.runStep();
+    const fluidExport = window.graph._nodes.find((n) => n.type === 'IO/DownloadProblem').value;
+    const inlet = fluidExport.processes.boundary_conditions_process_list[0].Parameters;
+
+    return { constraint, load, inlet };
+  });
+
+  expect(res.constraint.model_part_name).toBe('Structure.DISPLACEMENT_Support');
+  expect(res.constraint.value).toEqual([0, 0, 0]);
+  expect(res.load.model_part_name).toBe('Structure.SurfaceLoad3D_Load');
+  expect(res.load.modulus).toBe(1000);
+  expect(res.inlet.model_part_name).toBe('FluidModelPart.Inlet2D');
+  expect(res.inlet.modulus).toBe(1);
+});
+
+test('Round 2: MainKratos.py uses exact Kratos Python class names for GeoMechanics, FSI, DEM, MPM', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+
+  const scripts = await page.evaluate(() => {
+    const cases = [
+      ['geo', 'KratosMultiphysics.GeoMechanicsApplication.geomechanics_analysis'],
+      ['fsi', 'KratosMultiphysics.FSIApplication.fsi_analysis'],
+      ['dem', 'KratosMultiphysics.DEMApplication.DEM_analysis_stage'],
+      ['mpm', 'KratosMultiphysics.MPMApplication.mpm_analysis'],
+    ];
+    const out = {};
+    for (const [k, mod] of cases) {
+      const doc = { problem_data: {}, solver_settings: {} };
+      Object.defineProperty(doc, '_kratos_stage_meta', { value: { stage_name: k, analysis_stage: mod }, enumerable: false });
+      out[k] = window.generateMainKratosPy(doc);
+    }
+    return out;
+  });
+
+  expect(scripts.geo).toContain('from KratosMultiphysics.GeoMechanicsApplication.geomechanics_analysis import GeoMechanicsAnalysis');
+  expect(scripts.fsi).toContain('from KratosMultiphysics.FSIApplication.fsi_analysis import FSIAnalysis');
+  expect(scripts.dem).toContain('from KratosMultiphysics.DEMApplication.DEM_analysis_stage import DEMAnalysisStage');
+  expect(scripts.mpm).toContain('from KratosMultiphysics.MPMApplication.mpm_analysis import MPMAnalysis');
+});
+
+test('Round 2: LoadSteps ramps static loads, Lists/Submodelparts wires to Fluid solver, and preflight catches 2D/3D law mismatch', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+
+  const res = await page.evaluate(() => {
+    // 1. LoadSteps test
+    const tpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.structural_static.params));
+    window.graph.configure_project_parameters(tpl);
+    const stage = window.graph._nodes.find((n) => n.type === 'Analysis stages/StructuralMechanicsAnalysis');
+    const ls = window.LiteGraph.createNode('Solvers/Components/LoadSteps');
+    ls.load_steps.value = 4;
+    window.graph.add(ls);
+    stage.connect(0, ls, 0);
+    window.graph.runStep();
+    const ramped = ls.getOutputData(0);
+
+    // 2. Lists/Submodelparts -> Fluid solver connection test
+    window.graph.clear();
+    const smpList = window.LiteGraph.createNode('Lists/Submodelparts');
+    const fluidSolver = window.LiteGraph.createNode('Solvers/Fluid dynamics/NavierStokesSolverMonolithic');
+    const mat3d = window.LiteGraph.createNode('Materials/StructuralMechanics/ElasticIsotropic3D');
+    fluidSolver.domain_size.value = 2;
+    fluidSolver.properties.domain_size = 2;
+    window.graph.add(smpList);
+    window.graph.add(fluidSolver);
+    window.graph.add(mat3d);
+    const connected = Boolean(smpList.connect(0, fluidSolver, 4));
+    const preflight = window.validateFlowgraph(window.graph);
+
+    return {
+      rampedStep: ramped.solver_settings.time_stepping.time_step,
+      rampedModulus: ramped.processes.loads_process_list[0].Parameters.modulus,
+      connected,
+      preflightErrors: preflight.errors,
+    };
+  });
+
+  expect(res.rampedStep).toBeCloseTo(0.25, 6);
+  expect(res.rampedModulus).toBe('1000*t');
+  expect(res.connected).toBe(true);
+  expect(res.preflightErrors.some((e) => e.includes('3D constitutive law'))).toBe(true);
+});

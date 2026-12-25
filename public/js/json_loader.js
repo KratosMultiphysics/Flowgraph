@@ -1,5 +1,11 @@
 function is_litegraph_json(data) {
-    return data.last_node_id && data.last_link_id && data.nodes;
+    return Boolean(
+        data &&
+        typeof data === "object" &&
+        typeof data.last_node_id === "number" &&
+        typeof data.last_link_id === "number" &&
+        Array.isArray(data.nodes)
+    );
 }
 
 function is_kratos_json(data) {

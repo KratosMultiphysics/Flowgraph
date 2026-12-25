@@ -285,6 +285,44 @@ registerSimpleOutput({
     widgets: [{ key: "output_variable", type: "string", label: "Output Variable" }]
 });
 
+registerSimpleOutput({
+    path: "Output processes/Fluid dynamics/ComputePressureCoefficient",
+    title: "Compute Cp",
+    desc: "Compute dimensionless pressure coefficient Cp on a boundary.",
+    python_module: "compute_pressure_coefficient_process",
+    kratos_module: "KratosMultiphysics.FluidDynamicsApplication",
+    process_name: "ComputePressureCoefficientProcess",
+    properties: { "freestream_pressure": 0.0, "freestream_density": 1.225, "freestream_velocity": 1.0 },
+    widgets: [
+        { key: "freestream_pressure", type: "number", label: "P_inf [Pa]" },
+        { key: "freestream_density", type: "number", label: "rho_inf [kg/m3]" },
+        { key: "freestream_velocity", type: "number", label: "U_inf [m/s]" }
+    ]
+});
+
+registerSimpleOutput({
+    path: "Output processes/Fluid dynamics/ComputeAerodynamicCoefficients",
+    title: "Aerodynamic Coefficients",
+    desc: "Compute lift, drag, and moment coefficients (Cl, Cd, Cm).",
+    python_module: "compute_aerodynamic_coefficients_process",
+    kratos_module: "KratosMultiphysics.FluidDynamicsApplication",
+    process_name: "ComputeAerodynamicCoefficientsProcess",
+    properties: {
+        "reference_area": 1.0,
+        "reference_length": 1.0,
+        "freestream_density": 1.225,
+        "freestream_velocity": 1.0,
+        "output_file_name": "aerodynamic_coefficients.dat"
+    },
+    widgets: [
+        { key: "reference_area", type: "number", label: "Ref. Area [m2]" },
+        { key: "reference_length", type: "number", label: "Ref. Length [m]" },
+        { key: "freestream_density", type: "number", label: "rho_inf" },
+        { key: "freestream_velocity", type: "number", label: "U_inf" },
+        { key: "output_file_name", type: "string", label: "Output File" }
+    ]
+});
+
 // Generic fallback output process for lossless import of any custom Kratos output process
 class GenericOutputProcess extends OutputProcess {
     constructor() {

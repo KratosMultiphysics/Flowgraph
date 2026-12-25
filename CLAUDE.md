@@ -49,7 +49,7 @@ npm run devstart # nodemon app.js — auto-reload during development
 | `public/js/side.js` | Side panel toggle (`openNav`), `addViewerNode`. |
 | `public/js/litegraph/litegraph.core.js` | Vendored litegraph engine. |
 | `public/js/extensions/*.js` | Core customisations: `extended_menu` (categorized add-node menu), `draw_node`/`draw_widget`, `compute_size`, `remove_node`/`remove_widget`, `custom_node_panel`, `selection_import`, `load_project_parameters` (single-stage & multi-stage ProjectParameters → graph). |
-| `public/js/nodes/**` | The Kratos 10.4 node library (~150+ node types), organized by Kratos domain (see the docs Node Reference). |
+| `public/js/nodes/**` | The Kratos 10.4 node library (~130+ node types), organized by Kratos domain (see the docs Node Reference). |
 | `public/js/model_manager.js`, `problem_manager.js` | Track model parts / global problem state across connections. |
 | `config/default.json` | Runtime config (host, port, kratos_root, working_dir, python_binary). |
 | `doc/` | VitePress documentation (see below). |

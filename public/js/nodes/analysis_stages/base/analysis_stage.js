@@ -1,4 +1,4 @@
-function applyMergePatch(target, patch) {
+export function applyMergePatch(target, patch) {
     if (patch === null || typeof patch !== "object" || Array.isArray(patch)) {
         return patch;
     }
@@ -16,7 +16,7 @@ function applyMergePatch(target, patch) {
     return base;
 }
 
-function normalizeProcesses(raw) {
+export function normalizeProcesses(raw) {
     if (!raw) return {};
     if (Array.isArray(raw)) {
         const result = {};
@@ -47,17 +47,18 @@ function normalizeProcesses(raw) {
 
 function outputCategoryFor(proc) {
     const mod = (proc && (proc.python_module || proc.name || "")) || "";
+    const kmod = (proc && proc.kratos_module) || "";
     if (mod.includes("gid_output")) return "gid_output";
     if (mod.includes("vtk_output")) return "vtk_output";
     if (mod.includes("vtu_output")) return "vtu_output";
     if (mod.includes("json_output")) return "json_output";
     if (mod.includes("point_output") || mod.includes("multiple_points_output") || mod.includes("csv_points_output") || mod.includes("line_output")) return "point_output";
-    if (mod.includes("hdf5_output")) return "hdf5_output";
+    if (mod.includes("hdf5_output") || mod.includes("single_mesh_temporal_output") || kmod.includes("HDF5Application")) return "hdf5_output";
     if (mod.includes("ensight_output")) return "ensight_output";
     return "output_process_list";
 }
 
-function normalizeOutputProcesses(raw) {
+export function normalizeOutputProcesses(raw) {
     if (!raw) return {};
     if (Array.isArray(raw)) {
         const result = {};

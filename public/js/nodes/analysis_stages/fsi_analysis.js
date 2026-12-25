@@ -1,4 +1,9 @@
-import { AnalysisStage } from "/js/nodes/analysis_stages/base/analysis_stage.js";
+import {
+    AnalysisStage,
+    applyMergePatch,
+    normalizeOutputProcesses,
+    normalizeProcesses
+} from "/js/nodes/analysis_stages/base/analysis_stage.js";
 
 class FsiAnalysis extends AnalysisStage {
     constructor() {
@@ -17,6 +22,8 @@ class FsiAnalysis extends AnalysisStage {
         this.addInput("Coupling Settings", "fsi_coupling_settings");        // 6
         this.addInput("Processes", "process_list");                         // 7
         this.addInput("Output Processes", "output_process_list");           // 8
+        this.addInput("Modelers", "modeler_list");                          // 9
+        this.addInput("Additional Settings", "additional_settings");        // 10
     }
 
     combineSolvers() {
@@ -30,10 +37,12 @@ class FsiAnalysis extends AnalysisStage {
 
     buildStageSettings() {
         const problemData = this.getInputData(3);
-        const processes = this.getInputData(7) || {};
-        const outputProcesses = this.getInputData(8) || {};
+        const processes = normalizeProcesses(this.getInputData(7));
+        const outputProcesses = normalizeOutputProcesses(this.getInputData(8));
+        const modelers = this.getInputData(9);
+        const additionalSettings = this.getInputData(10);
 
-        return {
+        let settings = {
             "problem_data": problemData || {
                 "problem_name": "FSIProblem",
                 "parallel_type": "OpenMP",
@@ -45,6 +54,15 @@ class FsiAnalysis extends AnalysisStage {
             "processes": processes,
             "output_processes": outputProcesses
         };
+
+        if (Array.isArray(modelers) && modelers.length > 0) {
+            settings["modelers"] = modelers;
+        }
+        if (additionalSettings && typeof additionalSettings === "object") {
+            settings = applyMergePatch(settings, additionalSettings);
+        }
+
+        return settings;
     }
 }
 

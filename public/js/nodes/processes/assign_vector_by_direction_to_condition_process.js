@@ -4,49 +4,53 @@ class AssignVectorByDirectionToConditionProcess extends Process {
     constructor() {
         super();
 
-        this.addInput("model_part","string");
-        this.addInput("direction","array");
-        this.addInput("entities","array");
-        this.addOutput("Process","process_list");
-
-        this.modulus = this.addWidget("number", "Modulus", 0,
-            function(v) {}, {
-                min: 0,
-                max: 10000,
-                step: 0.01,
-            }
-        );
-        this.variable_name = this.addWidget("string","Variable=", "", function(v){} );
+        this.addInput("model_part", "string");
+        this.addInput("direction", "array");
+        this.addInput("entities", "array");
+        this.addOutput("Process", "process_list");
 
         this.properties = {
-            "interval"        : [0.0, 1e30],
-            "local_axes"      : {}
-        }
+            "model_part_name": "",
+            "variable_name": "",
+            "modulus": 0.0,
+            "direction": [0.0, -1.0, 0.0],
+            "interval": [0.0, "End"],
+            "local_axes": {}
+        };
+
+        this.addEnabledWidget();
+        this.variable_name = this.addWidget("string", "Variable", this.properties["variable_name"], { property: "variable_name" });
+        this.modulus = this.addWidget("number", "Modulus", this.properties["modulus"], { property: "modulus", step: 0.01 });
 
         this.serialize_widgets = true;
         this.size = this.computeSize();
     }
 
-    onExecute = function() {
-        let output = {
-            "python_module" : "assign_vector_by_direction_to_condition_process",
-            "kratos_module" : "KratosMultiphysics"
+    onExecute() {
+        if (!this.isEnabled()) {
+            this.setOutputData(0, []);
+            return;
         }
+        const params = Object.assign({}, this.properties);
+        const mp = this.getInputData(0);
+        if (mp !== undefined) params["model_part_name"] = mp;
+        const dir = this.getInputData(1);
+        if (dir !== undefined) params["direction"] = dir;
+        const entities = this.getInputData(2);
+        if (entities !== undefined) params["entities"] = entities;
+        params["modulus"] = this.modulus.value;
+        params["variable_name"] = this.variable_name.value;
 
-        output["Parameters"] = this.properties
-        output["Parameters"]["model_part_name"] = this.getInputData(0)
-        output["Parameters"]["modulus"] = this.modulus.value
-        output["Parameters"]["direction"] = this.getInputData(1)
-        output["Parameters"]["entities"] = this.getInputData(2)
-        output["Parameters"]["variable_name"] = this.variable_name.value
-
-        this.setOutputData(0, [output]);
-    };
+        this.setOutputData(0, [{
+            "python_module": "assign_vector_by_direction_to_condition_process",
+            "kratos_module": "KratosMultiphysics",
+            "process_name": "AssignVectorByDirectionToConditionProcess",
+            "Parameters": params
+        }]);
+    }
 }
 
 AssignVectorByDirectionToConditionProcess.title = "Assign vector by direction to a condition";
 AssignVectorByDirectionToConditionProcess.desc = "Sets a variable a certain scalar value in a given direction, for all the conditions belonging to a submodelpart.";
 
 LiteGraph.registerNodeType("Processes/AssignVectorByDirectionToConditionProcess", AssignVectorByDirectionToConditionProcess);
-
-console.log("AssignVectorByDirectionToConditionProcess node created"); //helps to debug

@@ -73,3 +73,4 @@ Connect a linear solver into a physics solver's `linear_solver_settings` input.
 | Material Import Settings | `Solvers/Components/MaterialImportSettings` | `material_import_settings` (materials file). |
 | Contact Settings | `Solvers/Components/ContactSettings` | ContactStructuralMechanics `contact_settings` (`mortar_type`). |
 | FSI Coupling Settings | `Solvers/Components/FSICouplingSettings` | Partitioned FSI coupling scheme, accelerator, and mapper. |
+| Load Steps | `Solvers/Components/LoadSteps` | Ramp static non-linear loads and prescribed displacements across N steps. |

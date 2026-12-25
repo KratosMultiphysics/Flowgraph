@@ -7,11 +7,29 @@ window.graphcanvas = editor.graphcanvas;
 window.graph = editor.graph;
 window.graphcanvas.title_text_font = '400 16px "Roboto"';
 
+const FLOWGRAPH_BACKUP_KEY = "kratos-flowgraph-backup";
+
 window.addEventListener("resize", function() { editor.graphcanvas.resize(); } );
 window.onbeforeunload = function(){
-	var data = JSON.stringify( graph.serialize() );
-	localStorage.setItem("litegraphg demo backup", data );
-}
+	try {
+		if (graph && graph._nodes && graph._nodes.length > 0) {
+			localStorage.setItem(FLOWGRAPH_BACKUP_KEY, JSON.stringify(graph.serialize()));
+		}
+	} catch (e) { /* storage unavailable */ }
+};
+
+window.restoreFlowgraphDraft = function() {
+	try {
+		const raw = localStorage.getItem(FLOWGRAPH_BACKUP_KEY) || localStorage.getItem("litegraphg demo backup");
+		if (!raw) return false;
+		const parsed = JSON.parse(raw);
+		if (is_litegraph_json(parsed)) {
+			graph.configure(parsed);
+			return true;
+		}
+	} catch (e) { /* ignore corrupt backup */ }
+	return false;
+};
 
 document.querySelector("#play-graph").addEventListener("click", function() {
     graph.runStep();

@@ -47,21 +47,21 @@ registerAnalysisStage({
     path: "Analysis stages/ConjugateHeatTransferAnalysis",
     title: "Conjugate heat transfer",
     desc: "Coupled fluid-solid thermal Conjugate Heat Transfer analysis stage.",
-    kratosType: "KratosMultiphysics.ConvectionDiffusionApplication.conjugate_heat_transfer_analysis"
+    kratosType: "KratosMultiphysics.ConvectionDiffusionApplication.convection_diffusion_analysis"
 });
 
 registerAnalysisStage({
     path: "Analysis stages/BuoyancyAnalysis",
     title: "Buoyancy analysis",
     desc: "Thermally driven buoyant flow analysis stage (Boussinesq / Low-Mach).",
-    kratosType: "KratosMultiphysics.ConvectionDiffusionApplication.buoyancy_analysis"
+    kratosType: "KratosMultiphysics.ConvectionDiffusionApplication.convection_diffusion_analysis"
 });
 
 registerAnalysisStage({
     path: "Analysis stages/ThermoMechanicalAnalysis",
     title: "Thermo-mechanical analysis",
     desc: "Coupled thermal-structural analysis stage.",
-    kratosType: "KratosMultiphysics.CoSimulationApplication.co_simulation_analysis"
+    kratosType: "KratosMultiphysics.ConvectionDiffusionApplication.convection_diffusion_analysis"
 });
 
 registerAnalysisStage({

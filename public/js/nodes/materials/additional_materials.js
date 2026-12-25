@@ -40,19 +40,31 @@ function registerMaterialNode(opts) {
             for (const w of (opts.widgets || [])) {
                 this[w.key + "_w"] = this.addWidget(w.type, w.label, this.properties[w.key], Object.assign({ property: w.key }, w.options || {}));
             }
+            this.properties["tables_json"] = "{}";
+            this.tables_w = this.addWidget("text", "Tables (JSON)", "{}", { property: "tables_json" });
             this.serialize_widgets = true;
             this.size = this.computeSize();
         }
 
         onExecute() {
             const built = opts.build(this.properties);
+            let tables = built.Tables || {};
+            const rawTables = (this.properties["tables_json"] || "").trim();
+            if (rawTables && rawTables !== "{}") {
+                try {
+                    const parsed = JSON.parse(rawTables);
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                        tables = parsed;
+                    }
+                } catch (e) { /* keep default */ }
+            }
             this.setOutputData(0, {
                 "model_part_name": this.properties["model_part_name"],
                 "properties_id": Math.round(this.properties["properties_id"]),
                 "Material": {
                     "constitutive_law": built.constitutive_law,
                     "Variables": built.Variables,
-                    "Tables": built.Tables || {}
+                    "Tables": tables
                 }
             });
         }
@@ -187,6 +199,7 @@ class TimoshenkoBeamMaterial extends Material {
             "section_shape": "rectangle",
             "width": 0.1,
             "height": 0.2,
+            "wall_thickness": 0.01,
             "DENSITY": 7850.0,
             "YOUNG_MODULUS": 210.0e9,
             "POISSON_RATIO": 0.30
@@ -194,9 +207,10 @@ class TimoshenkoBeamMaterial extends Material {
         this.addWidget("string", "ModelPart", this.properties["model_part_name"], { property: "model_part_name" });
         this.addWidget("number", "Properties ID", this.properties["properties_id"], { property: "properties_id", min: 1, step: 1, precision: 0 });
         this.addWidget("combo", "Dimension", this.properties["dimension"], { property: "dimension", values: ["2D", "3D"] });
-        this.addWidget("combo", "Section", this.properties["section_shape"], { property: "section_shape", values: ["rectangle", "circle"] });
+        this.addWidget("combo", "Section", this.properties["section_shape"], { property: "section_shape", values: ["rectangle", "circle", "pipe", "ellipse", "box"] });
         this.addWidget("number", "Width / Dia [m]", this.properties["width"], { property: "width", min: 1e-5, step: 0.01, precision: 4 });
         this.addWidget("number", "Height [m]", this.properties["height"], { property: "height", min: 1e-5, step: 0.01, precision: 4 });
+        this.addWidget("number", "Wall Thick. [m]", this.properties["wall_thickness"], { property: "wall_thickness", min: 1e-5, step: 0.002, precision: 4 });
         this.addWidget("number", "Density", this.properties["DENSITY"], { property: "DENSITY" });
         this.addWidget("number", "Young Modulus", this.properties["YOUNG_MODULUS"], { property: "YOUNG_MODULUS" });
         this.addWidget("number", "Poisson Ratio", this.properties["POISSON_RATIO"], { property: "POISSON_RATIO", min: 0, max: 0.499, step: 0.01 });
@@ -207,13 +221,28 @@ class TimoshenkoBeamMaterial extends Material {
     onExecute() {
         const b = this.properties["width"];
         const h = this.properties["height"];
+        const t = Math.min(this.properties["wall_thickness"], Math.min(b, h) * 0.49);
+        const shape = this.properties["section_shape"];
         let area, i22, i33, j;
-        if (this.properties["section_shape"] === "circle") {
-            const r = b / 2.0;
-            area = Math.PI * r * r;
-            i22 = (Math.PI * Math.pow(r, 4)) / 4.0;
+        if (shape === "circle" || shape === "pipe") {
+            const inner = shape === "pipe" ? Math.max(0, b - 2 * t) : 0;
+            area = (Math.PI * (b * b - inner * inner)) / 4.0;
+            i22 = (Math.PI * (Math.pow(b, 4) - Math.pow(inner, 4))) / 64.0;
             i33 = i22;
-            j = (Math.PI * Math.pow(r, 4)) / 2.0;
+            j = 2.0 * i22;
+        } else if (shape === "ellipse") {
+            area = (Math.PI * b * h) / 4.0;
+            i22 = (Math.PI * h * Math.pow(b, 3)) / 64.0;
+            i33 = (Math.PI * b * Math.pow(h, 3)) / 64.0;
+            const rx = b / 2.0, ry = h / 2.0;
+            j = (Math.PI * Math.pow(rx, 3) * Math.pow(ry, 3)) / (rx * rx + ry * ry);
+        } else if (shape === "box") {
+            const bi = Math.max(0, b - 2 * t), hi = Math.max(0, h - 2 * t);
+            const bm = b - t, hm = h - t;
+            area = b * h - bi * hi;
+            i22 = (h * Math.pow(b, 3) - hi * Math.pow(bi, 3)) / 12.0;
+            i33 = (b * Math.pow(h, 3) - bi * Math.pow(hi, 3)) / 12.0;
+            j = (4.0 * Math.pow(bm * hm, 2) * t) / (2.0 * (bm + hm));
         } else {
             area = b * h;
             i33 = (b * Math.pow(h, 3)) / 12.0;
@@ -249,7 +278,7 @@ class TimoshenkoBeamMaterial extends Material {
     }
 }
 TimoshenkoBeamMaterial.title = "Timoshenko beam material";
-TimoshenkoBeamMaterial.desc = "Beam constitutive law with automatic section inertia calculator (rectangle / circle).";
+TimoshenkoBeamMaterial.desc = "Beam constitutive law with automatic section inertia calculator (rectangle, circle, pipe, ellipse, box).";
 LiteGraph.registerNodeType("Materials/StructuralMechanics/TimoshenkoBeam", TimoshenkoBeamMaterial);
 
 registerMaterialNode({
@@ -268,6 +297,49 @@ registerMaterialNode({
     build: (p) => ({
         constitutive_law: { name: "LinearElasticPlaneStress2DLaw" },
         Variables: { DENSITY: p.DENSITY, YOUNG_MODULUS: p.YOUNG_MODULUS, POISSON_RATIO: p.POISSON_RATIO, THICKNESS: p.THICKNESS }
+    })
+});
+
+registerMaterialNode({
+    path: "Materials/StructuralMechanics/SmallStrainIsotropicPlasticityPlaneStrain",
+    title: "Small strain plasticity (Plane Strain 2D)",
+    desc: "Small strain isotropic plasticity plane strain 2D constitutive law.",
+    defaultPart: "Structure.Parts_Solid",
+    useStructuralPresets: true,
+    properties: { "yield_surface": "VonMises", "DENSITY": 7850.0, "YOUNG_MODULUS": 210.0e9, "POISSON_RATIO": 0.30, "YIELD_STRESS": 235.0e6, "ISOTROPIC_HARDENING_MODULUS": 0.0 },
+    widgets: [
+        { key: "yield_surface", type: "combo", label: "Yield Surface", options: { values: ["VonMises", "Tresca", "MohrCoulomb", "DruckerPrager"] } },
+        { key: "DENSITY", type: "number", label: "Density" },
+        { key: "YOUNG_MODULUS", type: "number", label: "Young Modulus" },
+        { key: "POISSON_RATIO", type: "number", label: "Poisson Ratio", options: { min: 0, max: 0.499, step: 0.01 } },
+        { key: "YIELD_STRESS", type: "number", label: "Yield Stress [Pa]" },
+        { key: "ISOTROPIC_HARDENING_MODULUS", type: "number", label: "Hardening Mod." }
+    ],
+    build: (p) => ({
+        constitutive_law: { name: `SmallStrainIsotropicPlasticityPlaneStrain${p.yield_surface}${p.yield_surface}` },
+        Variables: { DENSITY: p.DENSITY, YOUNG_MODULUS: p.YOUNG_MODULUS, POISSON_RATIO: p.POISSON_RATIO, YIELD_STRESS: p.YIELD_STRESS, ISOTROPIC_HARDENING_MODULUS: p.ISOTROPIC_HARDENING_MODULUS }
+    })
+});
+
+registerMaterialNode({
+    path: "Materials/StructuralMechanics/SmallStrainIsotropicPlasticityPlaneStress",
+    title: "Small strain plasticity (Plane Stress 2D)",
+    desc: "Small strain isotropic plasticity plane stress 2D constitutive law.",
+    defaultPart: "Structure.Parts_Solid",
+    useStructuralPresets: true,
+    properties: { "yield_surface": "VonMises", "DENSITY": 7850.0, "YOUNG_MODULUS": 210.0e9, "POISSON_RATIO": 0.30, "THICKNESS": 0.01, "YIELD_STRESS": 235.0e6, "ISOTROPIC_HARDENING_MODULUS": 0.0 },
+    widgets: [
+        { key: "yield_surface", type: "combo", label: "Yield Surface", options: { values: ["VonMises", "Tresca", "MohrCoulomb", "DruckerPrager"] } },
+        { key: "DENSITY", type: "number", label: "Density" },
+        { key: "YOUNG_MODULUS", type: "number", label: "Young Modulus" },
+        { key: "POISSON_RATIO", type: "number", label: "Poisson Ratio", options: { min: 0, max: 0.499, step: 0.01 } },
+        { key: "THICKNESS", type: "number", label: "Thickness [m]" },
+        { key: "YIELD_STRESS", type: "number", label: "Yield Stress [Pa]" },
+        { key: "ISOTROPIC_HARDENING_MODULUS", type: "number", label: "Hardening Mod." }
+    ],
+    build: (p) => ({
+        constitutive_law: { name: `SmallStrainIsotropicPlasticityPlaneStress${p.yield_surface}${p.yield_surface}` },
+        Variables: { DENSITY: p.DENSITY, YOUNG_MODULUS: p.YOUNG_MODULUS, POISSON_RATIO: p.POISSON_RATIO, THICKNESS: p.THICKNESS, YIELD_STRESS: p.YIELD_STRESS, ISOTROPIC_HARDENING_MODULUS: p.ISOTROPIC_HARDENING_MODULUS }
     })
 });
 

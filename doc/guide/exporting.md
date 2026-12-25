@@ -25,7 +25,8 @@ To produce something Kratos can actually run, use an **Export case files** node
 Connect the output of your top-level analysis/orchestrator graph into the node's `data` input, then
 trigger its **Download** button. The node uses [JSZip](https://stuk.github.io/jszip/) to bundle:
 
-- `ProjectParameters.json` — the generated Kratos configuration, and
+- `ProjectParameters.json` — the generated Kratos configuration,
+- `MainKratos.py` (optional, enabled by default) — runnable Kratos driver with automatic required-application checks, and
 - each material JSON file referenced by the graph.
 
 into a single `case.zip`.

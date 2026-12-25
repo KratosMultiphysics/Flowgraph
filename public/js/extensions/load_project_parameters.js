@@ -14,6 +14,7 @@ const NODE_COLUMNS = {
     "material_import_settings": 0,
     "time_stepping": 0,
     "formulation": 0,
+    "contact_settings": 0,
     "process": 0,
     "output_process": 0,
     "modeler": 0,
@@ -35,17 +36,16 @@ const STAGE_MODULE_TO_NODE = {
     "structural_mechanics_analysis": "Analysis stages/StructuralMechanicsAnalysis",
     "geomechanics_analysis": "Analysis stages/GeoMechanicsAnalysis",
     "shallow_water_analysis": "Analysis stages/ShallowWaterAnalysis",
+    "DEM_analysis_stage": "Analysis stages/DEMAnalysisStage",
     "dem_analysis_stage": "Analysis stages/DEMAnalysisStage",
     "mpm_analysis": "Analysis stages/MPMAnalysis",
-    "conjugate_heat_transfer_analysis": "Analysis stages/ConjugateHeatTransferAnalysis",
-    "buoyancy_analysis": "Analysis stages/BuoyancyAnalysis",
-    "thermo_mechanical_analysis": "Analysis stages/ThermoMechanicalAnalysis",
     "co_simulation_analysis": "Analysis stages/CoSimulationAnalysis",
     "rom_analysis": "Analysis stages/ROMAnalysis",
     "optimization_analysis": "Analysis stages/OptimizationAnalysis"
 };
 
 const PROCESS_MODULE_TO_NODE = {
+    // Core
     "assign_flag_process": "Processes/AssignFlagProcess",
     "assign_scalar_variable_process": "Processes/AssignScalarVariableProcess",
     "assign_scalar_variable_to_conditions_process": "Processes/AssignScalarVariableToConditionsProcess",
@@ -59,8 +59,13 @@ const PROCESS_MODULE_TO_NODE = {
     "fix_vector_variable_process": "Processes/FixVectorVariableProcess",
     "set_initial_state_process": "Processes/SetInitialStateProcess",
     "save_restart_process": "Processes/SaveRestartProcess",
+    "integration_values_extrapolation_to_nodes_process": "Processes/IntegrationValuesExtrapolationToNodesProcess",
+    "skin_detection_process": "Processes/SkinDetectionProcess",
     "from_json_check_result_process": "Processes/FromJsonCheckResultProcess",
+    "timer_process": "Processes/TimerProcess",
+    // Convection-Diffusion
     "apply_thermal_face_process": "Processes/ApplyThermalFaceProcess",
+    // Fluid
     "apply_inlet_process": "Processes/Fluid dynamics/ApplyInletProcess",
     "apply_noslip_process": "Processes/Fluid dynamics/ApplyNo-SlipProcess",
     "apply_outlet_process": "Processes/Fluid dynamics/ApplyOutletProcess",
@@ -68,12 +73,30 @@ const PROCESS_MODULE_TO_NODE = {
     "apply_wall_law_process": "Processes/Fluid dynamics/ApplyWallLawProcess",
     "apply_boussinesq_force_process": "Processes/Fluid dynamics/ApplyBoussinesqForceProcess",
     "apply_mass_flow_process": "Processes/Fluid dynamics/ApplyMassFlowProcess",
+    "apply_compressible_navier_stokes_boundary_conditions_process": "Processes/Fluid dynamics/ApplyCompressibleNavierStokesBoundaryConditionsProcess",
+    "apply_distance_modification_process": "Processes/Fluid dynamics/ApplyDistanceModificationProcess",
+    // Potential Flow
+    "apply_far_field_process": "Processes/Potential flow/ApplyFarFieldProcess",
     "apply_far_field_and_wake_process": "Processes/Potential flow/ApplyFarFieldProcess",
     "define_wake_process_2d": "Processes/Potential flow/DefineWakeProcess2D",
+    // Structural Mechanics
     "impose_rigid_movement_process": "Processes/Structural mechanics/ImposeRigidMovementProcess",
     "impose_z_strain_process": "Processes/Structural mechanics/ImposeZStrainProcess",
     "RBE2_process": "Processes/Structural mechanics/RBE2Process",
     "RBE3_process": "Processes/Structural mechanics/RBE3Process",
+    "link_constraint_process": "Processes/Structural mechanics/LinkConstraintProcess",
+    "distribute_load_on_surface_process": "Processes/Structural mechanics/DistributeLoadOnSurfaceProcess",
+    "project_vector_on_surface_process": "Processes/Structural mechanics/ProjectVectorOnSurfaceProcess",
+    "set_cartesian_local_axes_process": "Processes/Structural mechanics/SetCartesianLocalAxesProcess",
+    "set_cylindrical_local_axes_process": "Processes/Structural mechanics/SetCylindricalLocalAxesProcess",
+    "set_spherical_local_axes_process": "Processes/Structural mechanics/SetSphericalLocalAxesProcess",
+    "set_moving_load_process": "Processes/Structural mechanics/SetMovingLoadProcess",
+    "automatic_rayleigh_parameters_computation_process": "Processes/Structural mechanics/AutomaticRayleighParametersComputationProcess",
+    "displacement_control_with_direction_process": "Processes/Structural mechanics/DisplacementControlWithDirectionProcess",
+    "postprocess_eigenvalues_process": "Processes/Structural mechanics/PostprocessEigenvaluesProcess",
+    "check_eigenvalues_process": "Processes/Structural mechanics/CheckEigenvaluesProcess",
+    "eigen_solution_output_process": "Processes/Structural mechanics/EigenSolutionOutputProcess",
+    // Contact
     "alm_contact_process": "Processes/Contact/ALMContactProcess",
     "penalty_contact_process": "Processes/Contact/PenaltyContactProcess",
     "mesh_tying_process": "Processes/Contact/MeshTyingProcess"
@@ -88,13 +111,30 @@ const OUTPUT_MODULE_TO_NODE = {
     "multiple_points_output_process": "Output processes/MultiplePointsOutput",
     "line_output_process": "Output processes/LineOutput",
     "csv_points_output_process": "Output processes/CsvPointsOutput",
+    "single_mesh_temporal_output_process": "Output processes/HDF5",
     "hdf5_output": "Output processes/HDF5",
     "ensight_output_process": "Output processes/EnSight",
     "compute_drag_process": "Output processes/Fluid dynamics/ComputeDrag",
-    "compute_body_fitted_flow_forces_and_moments_process": "Output processes/Fluid dynamics/ComputeBodyFittedForces",
+    "compute_body_fitted_flow_forces_and_moments_process": "Output processes/Fluid dynamics/ComputeDrag",
     "compute_y_plus_process": "Output processes/Fluid dynamics/ComputeYPlus",
-    "compute_cfl_process": "Output processes/Fluid dynamics/ComputeCFL"
+    "compute_cfl_process": "Output processes/Fluid dynamics/ComputeCFL",
+    "compute_pressure_coefficient_process": "Output processes/Fluid dynamics/ComputePressureCoefficient",
+    "compute_aerodynamic_coefficients_process": "Output processes/Fluid dynamics/ComputeAerodynamicCoefficients"
 };
+
+const CSV_STRING_ARRAY_KEYS = new Set([
+    "nodal_results",
+    "gauss_point_results",
+    "nodal_solution_step_data_variables",
+    "nodal_data_value_variables",
+    "element_data_value_variables",
+    "condition_data_value_variables",
+    "gauss_point_variables_extrapolated_to_nodes",
+    "output_variables",
+    "nodal_variables",
+    "list_of_variables",
+    "check_variables"
+]);
 
 function safeCreateNode(type) {
     if (!type || !LiteGraph.registered_node_types[type]) {
@@ -117,7 +157,8 @@ class KratosProblemParametersBuilder {
             "model_import_settings",
             "material_import_settings",
             "time_stepping",
-            "formulation"
+            "formulation",
+            "contact_settings"
         ];
         this.node_y_stack = {};
     }
@@ -135,26 +176,46 @@ class KratosProblemParametersBuilder {
             }
         }
 
-        for (const [_key, _value] of Object.entries(value)) {
+        // Flatten well-known nested solver/output settings into node properties
+        const flat = Object.assign({}, value);
+        if (value.solving_strategy_settings && value.solving_strategy_settings.type) {
+            flat["solving_strategy_type"] = value.solving_strategy_settings.type;
+        }
+        if (value.builder_and_solver_settings && value.builder_and_solver_settings.type) {
+            flat["builder_and_solver_type"] = value.builder_and_solver_settings.type;
+        }
+        if (value.output_file_settings && value.output_file_settings.file_name) {
+            flat["file_name"] = value.output_file_settings.file_name;
+        }
+        if (value.file_settings && value.file_settings.file_name) {
+            flat["file_name"] = value.file_settings.file_name;
+        }
+        if (value.nodal_solution_step_data_settings && value.nodal_solution_step_data_settings.list_of_variables) {
+            flat["nodal_variables"] = value.nodal_solution_step_data_settings.list_of_variables;
+        }
+        if (value.output_time_settings && value.output_time_settings.step_frequency !== undefined) {
+            flat["output_step"] = value.output_time_settings.step_frequency;
+        }
+
+        for (const [_key, _value] of Object.entries(flat)) {
             if (_value === undefined) continue;
+            const isCsvArray = CSV_STRING_ARRAY_KEYS.has(_key) && Array.isArray(_value) && _value.every(x => typeof x === "string");
+            const formattedForWidget = isCsvArray
+                ? _value.join(", ")
+                : (typeof _value === "object" && _value !== null ? JSON.stringify(_value) : _value);
+
             if (node.properties && (_key in node.properties || typeof _value !== "object")) {
-                node.properties[_key] = Array.isArray(_value) || (typeof _value === "object" && _value !== null)
-                    ? JSON.parse(JSON.stringify(_value))
-                    : _value;
+                node.properties[_key] = isCsvArray && typeof node.properties[_key] === "string"
+                    ? formattedForWidget
+                    : (Array.isArray(_value) || (typeof _value === "object" && _value !== null)
+                        ? JSON.parse(JSON.stringify(_value))
+                        : _value);
             }
             if (_key in widgetMap) {
-                if (typeof _value === "object" && _value !== null) {
-                    widgetMap[_key].value = JSON.stringify(_value);
-                } else {
-                    widgetMap[_key].value = _value;
-                }
+                widgetMap[_key].value = formattedForWidget;
             }
             if (node[_key] && typeof node[_key] === "object" && "value" in node[_key]) {
-                if (typeof _value === "object" && _value !== null) {
-                    node[_key].value = JSON.stringify(_value);
-                } else {
-                    node[_key].value = _value;
-                }
+                node[_key].value = formattedForWidget;
             }
         }
     }
@@ -167,7 +228,7 @@ class KratosProblemParametersBuilder {
             }
             const camel = mod
                 .split("_")
-                .map(s => s.charAt(0).toUpperCase() + s.slice(1))
+                .map(s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "")
                 .join("");
             const candidate = "Analysis stages/" + camel;
             if (LiteGraph.registered_node_types[candidate]) {
@@ -175,7 +236,6 @@ class KratosProblemParametersBuilder {
             }
         }
 
-        // Infer stage from solver_settings when analysis_stage is absent (standard single-stage JSON)
         const solver = (stageSettings && stageSettings.solver_settings) || {};
         const st = String(solver.solver_type || "").toLowerCase();
         const mp = String(solver.model_part_name || "").toLowerCase();
@@ -189,28 +249,29 @@ class KratosProblemParametersBuilder {
         if (st === "potential_flow" || st === "compressible_potential_flow") {
             return "Analysis stages/PotentialFlowAnalysis";
         }
-        if (st === "stationary" || st === "transient" || solver.convection_diffusion_variables) {
+        if (st === "stationary" || st === "transient" || st === "conjugate_heat_transfer" || st === "thermallycoupled" || st === "thermomechanicallycoupled" || solver.convection_diffusion_variables) {
             return "Analysis stages/ConvectionDiffusionAnalysis";
         }
-        if (st.includes("geo") || mp.includes("porous")) {
-            return LiteGraph.registered_node_types["Analysis stages/GeoMechanicsAnalysis"]
-                ? "Analysis stages/GeoMechanicsAnalysis"
-                : "Analysis stages/Base/AnalysisStage";
+        if (st.includes("geo") || st === "u_pw" || st === "pw" || mp.includes("porous")) {
+            return "Analysis stages/GeoMechanicsAnalysis";
         }
-        if (st.includes("shallow") || mp.includes("shallow")) {
-            return LiteGraph.registered_node_types["Analysis stages/ShallowWaterAnalysis"]
-                ? "Analysis stages/ShallowWaterAnalysis"
-                : "Analysis stages/Base/AnalysisStage";
+        if (st.includes("shallow") || st === "boussinesq" || mp.includes("shallow")) {
+            return "Analysis stages/ShallowWaterAnalysis";
         }
         if (st.includes("dem") || mp.includes("spheres")) {
-            return LiteGraph.registered_node_types["Analysis stages/DEMAnalysisStage"]
-                ? "Analysis stages/DEMAnalysisStage"
-                : "Analysis stages/Base/AnalysisStage";
+            return "Analysis stages/DEMAnalysisStage";
         }
-        if (st.includes("mpm")) {
-            return LiteGraph.registered_node_types["Analysis stages/MPMAnalysis"]
-                ? "Analysis stages/MPMAnalysis"
-                : "Analysis stages/Base/AnalysisStage";
+        if (st.includes("mpm") || mp.includes("mpm")) {
+            return "Analysis stages/MPMAnalysis";
+        }
+        if (st.startsWith("coupled_solvers.")) {
+            return "Analysis stages/CoSimulationAnalysis";
+        }
+        if (st === "rom_solver") {
+            return "Analysis stages/ROMAnalysis";
+        }
+        if (st.startsWith("algorithm_")) {
+            return "Analysis stages/OptimizationAnalysis";
         }
         if (st === "static" || st === "dynamic" || st === "eigen_value" || st === "harmonic_analysis" || st === "prebuckling" || st === "formfinding" || mp.includes("structure")) {
             return "Analysis stages/StructuralMechanicsAnalysis";
@@ -219,7 +280,7 @@ class KratosProblemParametersBuilder {
         return "Analysis stages/Base/AnalysisStage";
     }
 
-    deduceNode(key, value, parentStageType) {
+    deduceNode(key, value, parentStageType, parentValue) {
         const isMPI = this._currentParallelType === "MPI";
         switch (key) {
             case "problem_data":
@@ -228,26 +289,23 @@ class KratosProblemParametersBuilder {
                 const st = String((value && value.solver_type) || "").toLowerCase();
                 if (st === "fractional_step") return "Solvers/Fluid dynamics/NavierStokesSolverFractionalStep";
                 if (st === "monolithic" || st === "vms_monolithic") return "Solvers/Fluid dynamics/NavierStokesSolverMonolithic";
-                if (st === "stokes" && LiteGraph.registered_node_types["Solvers/Fluid dynamics/StokesSolverMonolithic"]) return "Solvers/Fluid dynamics/StokesSolverMonolithic";
-                if (st === "embedded" && LiteGraph.registered_node_types["Solvers/Fluid dynamics/NavierStokesEmbeddedSolver"]) return "Solvers/Fluid dynamics/NavierStokesEmbeddedSolver";
-                if (st === "two_fluids" && LiteGraph.registered_node_types["Solvers/Fluid dynamics/NavierStokesTwoFluidsSolver"]) return "Solvers/Fluid dynamics/NavierStokesTwoFluidsSolver";
-                if (st === "compressible_explicit" && LiteGraph.registered_node_types["Solvers/Fluid dynamics/NavierStokesCompressibleExplicitSolver"]) return "Solvers/Fluid dynamics/NavierStokesCompressibleExplicitSolver";
+                if (st === "stokes") return "Solvers/Fluid dynamics/StokesSolverMonolithic";
+                if (st === "embedded") return "Solvers/Fluid dynamics/NavierStokesEmbeddedSolver";
+                if (st === "two_fluids") return "Solvers/Fluid dynamics/NavierStokesTwoFluidsSolver";
+                if (st === "compressible_explicit") return "Solvers/Fluid dynamics/NavierStokesCompressibleExplicitSolver";
+                if (st === "low_mach") return "Solvers/Fluid dynamics/NavierStokesLowMachSolver";
+                if (st === "ale_fluid") return "Solvers/Fluid dynamics/NavierStokesALESolver";
                 if (st === "potential_flow" || st === "compressible_potential_flow") return "Solvers/Potential flow/PotentialFlowSolver";
                 if (st === "stationary" || st === "transient" || (value && value.convection_diffusion_variables)) return "Solvers/Convection-diffusion/ConvectionDiffusionSolver";
+                if (st.startsWith("coupled_solvers.")) return "Solvers/CoSimulation/CoSimulationSolver";
+                if (st === "rom_solver") return "Solvers/ROM/ROMSolver";
+                if (st.startsWith("algorithm_")) return "Solvers/Optimization/OptimizationSettings";
+                if (st === "u_pw" || st === "pw" || parentStageType === "Analysis stages/GeoMechanicsAnalysis") return "Solvers/GeoMechanics/GeoMechanicsSolver";
+                if (st.includes("shallow") || st === "boussinesq" || parentStageType === "Analysis stages/ShallowWaterAnalysis") return "Solvers/ShallowWater/ShallowWaterSolver";
+                if (st.includes("dem") || parentStageType === "Analysis stages/DEMAnalysisStage") return "Solvers/DEM/DEMSolver";
+                if (parentStageType === "Analysis stages/MPMAnalysis") return "Solvers/MPM/MPMSolver";
                 if (st === "static" || st === "dynamic" || st === "eigen_value" || st === "harmonic_analysis" || st === "prebuckling" || st === "formfinding") {
                     return "Solvers/Structural mechanics/Structural Mechanics Solver";
-                }
-                if (parentStageType === "Analysis stages/GeoMechanicsAnalysis" && LiteGraph.registered_node_types["Solvers/GeoMechanics/GeoMechanicsSolver"]) {
-                    return "Solvers/GeoMechanics/GeoMechanicsSolver";
-                }
-                if (parentStageType === "Analysis stages/ShallowWaterAnalysis" && LiteGraph.registered_node_types["Solvers/ShallowWater/ShallowWaterSolver"]) {
-                    return "Solvers/ShallowWater/ShallowWaterSolver";
-                }
-                if (parentStageType === "Analysis stages/DEMAnalysisStage" && LiteGraph.registered_node_types["Solvers/DEM/DEMSolver"]) {
-                    return "Solvers/DEM/DEMSolver";
-                }
-                if (parentStageType === "Analysis stages/MPMAnalysis" && LiteGraph.registered_node_types["Solvers/MPM/MPMSolver"]) {
-                    return "Solvers/MPM/MPMSolver";
                 }
                 if (typeof warn === "function") {
                     warn(`Unregistered solver_type "${value && value.solver_type}"`);
@@ -258,17 +316,17 @@ class KratosProblemParametersBuilder {
             case "velocity_linear_solver_settings":
             case "pressure_linear_solver_settings": {
                 const st = String((value && value.solver_type) || "");
-                if (!st) return LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/Automatic"] ? "Solvers/Linear Solvers/Serial/Automatic" : undefined;
+                if (!st) return "Solvers/Linear Solvers/Serial/Automatic";
                 if (st === "amgcl") return isMPI ? "Solvers/Linear Solvers/MPI/AMGCL" : "Solvers/Linear Solvers/Serial/AMGCL";
                 if (st === "bicgstab") return "Solvers/Linear Solvers/Serial/BICGSTAB";
                 if (st === "cg") return "Solvers/Linear Solvers/Serial/CG";
                 if (st === "LinearSolversApplication.sparse_lu" || st === "sparse_lu") return "Solvers/Linear Solvers/Serial/SparseLU";
-                if (st === "skyline_lu_factorization" && LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/SkylineLUFactorization"]) return "Solvers/Linear Solvers/Serial/SkylineLUFactorization";
-                if ((st === "LinearSolversApplication.pardiso_lu" || st === "pardiso_lu") && LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/PardisoLU"]) return "Solvers/Linear Solvers/Serial/PardisoLU";
-                if ((st === "LinearSolversApplication.super_lu" || st === "super_lu") && LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/SuperLU"]) return "Solvers/Linear Solvers/Serial/SuperLU";
-                if ((st === "LinearSolversApplication.cholesky" || st === "cholesky") && LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/Cholesky"]) return "Solvers/Linear Solvers/Serial/Cholesky";
-                if (st === "gmres" && LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/GMRES"]) return "Solvers/Linear Solvers/Serial/GMRES";
-                if (st === "deflated_cg" && LiteGraph.registered_node_types["Solvers/Linear Solvers/Serial/DeflatedCG"]) return "Solvers/Linear Solvers/Serial/DeflatedCG";
+                if (st === "skyline_lu_factorization") return "Solvers/Linear Solvers/Serial/SkylineLUFactorization";
+                if (st === "LinearSolversApplication.pardiso_lu" || st === "pardiso_lu") return "Solvers/Linear Solvers/Serial/PardisoLU";
+                if (st === "LinearSolversApplication.super_lu" || st === "super_lu") return "Solvers/Linear Solvers/Serial/SuperLU";
+                if (st === "LinearSolversApplication.cholesky" || st === "cholesky") return "Solvers/Linear Solvers/Serial/Cholesky";
+                if (st === "gmres") return "Solvers/Linear Solvers/Serial/GMRES";
+                if (st === "deflated_cg") return "Solvers/Linear Solvers/Serial/DeflatedCG";
                 if (st === "amesos" || st === "klu" || st === "super_lu_dist" || st === "mumps") return "Solvers/Linear Solvers/MPI/Amesos";
                 if (st === "aztec") return "Solvers/Linear Solvers/MPI/Aztec";
                 if (st === "multi_level") return "Solvers/Linear Solvers/MPI/Multi-Level";
@@ -278,10 +336,15 @@ class KratosProblemParametersBuilder {
                 return "Solvers/Components/ModelImportSettings";
             case "material_import_settings":
                 return "Solvers/Components/MaterialImportSettings";
+            case "contact_settings":
+                return "Solvers/Components/ContactSettings";
             case "time_stepping":
                 return "Solvers/TimeStepping";
             case "formulation":
-                if (value && value.element_type && LiteGraph.registered_node_types["Solvers/Formulations/Monolithic"]) {
+                if (parentValue && String(parentValue.solver_type || "").toLowerCase() === "fractional_step") {
+                    return "Solvers/Formulations/FractionalStep";
+                }
+                if (value && value.element_type) {
                     return "Solvers/Formulations/Monolithic";
                 }
                 return undefined;
@@ -320,9 +383,9 @@ class KratosProblemParametersBuilder {
         }
     }
 
-    processNodeJson(key, value, prevNode, parentStageType) {
+    processNodeJson(key, value, prevNode, parentStageType, parentValue) {
         if (!value || typeof value !== "object") return null;
-        const nodeType = this.deduceNode(key, value, parentStageType);
+        const nodeType = this.deduceNode(key, value, parentStageType, parentValue);
         if (!nodeType) return null;
 
         const node = safeCreateNode(nodeType);
@@ -340,7 +403,7 @@ class KratosProblemParametersBuilder {
 
         for (const [_key, _value] of Object.entries(value)) {
             if (this.ppnodes.includes(_key) && _value && typeof _value === "object" && Object.keys(_value).length > 0) {
-                this.processNodeJson(_key, _value, node, parentStageType);
+                this.processNodeJson(_key, _value, node, parentStageType, value);
             }
         }
         return node;
@@ -484,13 +547,13 @@ class KratosProblemParametersBuilder {
 
         let slotIdx = 0;
         for (const entry of modelersArr) {
-            const name = String(entry.name || entry.modeler_name || "");
+            const name = String(entry.name || entry.modeler_name || entry.python_module || "");
             let nodeType = null;
-            if (name.includes("ImportMDPAModeler")) nodeType = "Modelers/Import MDPA";
-            else if (name.includes("ImportObjModeler")) nodeType = "Modelers/Import OBJ";
-            else if (name.includes("MmgModeler")) nodeType = "Modelers/MMG Remeshing";
-            else if (name.includes("DeleteModelPartsModeler")) nodeType = "Modelers/Delete model part";
-            else if (name.includes("CreateEntitiesFromGeometriesModeler")) nodeType = "Modelers/Create entities from geometries";
+            if (name.includes("ImportMDPAModeler") || name.includes("import_mdpa")) nodeType = "Modelers/Import MDPA";
+            else if (name.includes("ImportObjModeler") || name.includes("import_obj")) nodeType = "Modelers/Import OBJ";
+            else if (name.includes("MmgModeler") || name.includes("mmg_modeler")) nodeType = "Modelers/MMG Remeshing";
+            else if (name.includes("DeleteModelPartsModeler") || name.includes("delete_model_parts")) nodeType = "Modelers/Delete model part";
+            else if (name.includes("CreateEntitiesFromGeometriesModeler") || name.includes("create_entities_from_geometries")) nodeType = "Modelers/Create entities from geometries";
 
             const modNode = safeCreateNode(nodeType);
             if (!modNode) continue;
@@ -594,7 +657,7 @@ class KratosProblemParametersBuilder {
 
         for (const [_key, _value] of Object.entries(stageSettings)) {
             if (this.ppnodes.includes(_key) && _value && typeof _value === "object") {
-                this.processNodeJson(_key, _value, stageNode, stageType);
+                this.processNodeJson(_key, _value, stageNode, stageType, stageSettings);
             }
         }
 
