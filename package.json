@@ -20,6 +20,9 @@
   "scripts": {
     "start": "node ./app.js",
     "devstart": "nodemon ./app.js",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "playwright test --config=playwright.test.config.js",
+    "test:all": "npm test && npm run test:e2e",
     "docs:dev": "vitepress dev doc",
     "docs:build": "vitepress build doc",
     "docs:preview": "vitepress preview doc",

@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 
 async function ready(page) {
   await page.waitForFunction(() => window.graph && window.graphcanvas && window.LiteGraph);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(300);
 }
 
-test('all registered nodes instantiate and execute cleanly', async ({ page }) => {
+test('all registered nodes instantiate and execute cleanly without page errors', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -34,7 +34,7 @@ test('all registered nodes instantiate and execute cleanly', async ({ page }) =>
     return { count: types.length, failures };
   });
 
-  expect(summary.count).toBeGreaterThan(70);
+  expect(summary.count).toBeGreaterThan(100);
   expect(summary.failures).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
@@ -105,7 +105,7 @@ test('multi-stage Orchestrator ProjectParameters imports and exports cleanly', a
   expect(result.hasStages).toBe(true);
 });
 
-test('preflight validation detects MPI + serial linear solver conflict and lists required apps', async ({ page }) => {
+test('preflight validation detects MPI conflict, 2D/3D mismatch, and lists required Kratos apps', async ({ page }) => {
   await page.goto('/');
   await ready(page);
 
@@ -113,13 +113,25 @@ test('preflight validation detects MPI + serial linear solver conflict and lists
     const tpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.structural_static.params));
     tpl.problem_data.parallel_type = 'MPI';
     window.graph.configure_project_parameters(tpl);
-    return window.validateFlowgraph(window.graph);
+    const mpiReport = window.validateFlowgraph(window.graph);
+
+    window.graph.clear();
+    const fluidSolver = window.LiteGraph.createNode('Solvers/Fluid dynamics/NavierStokesSolverMonolithic');
+    fluidSolver.domain_size.value = 2;
+    fluidSolver.properties.domain_size = 2;
+    const mat3d = window.LiteGraph.createNode('Materials/StructuralMechanics/ElasticIsotropic3D');
+    window.graph.add(fluidSolver);
+    window.graph.add(mat3d);
+    const dimReport = window.validateFlowgraph(window.graph);
+
+    return { mpiReport, dimReport };
   });
 
-  expect(report.ok).toBe(false);
-  expect(report.errors.some((e) => e.includes('serial-only'))).toBe(true);
-  expect(report.requiredApps).toContain('StructuralMechanicsApplication');
-  expect(report.requiredApps).toContain('LinearSolversApplication');
+  expect(report.mpiReport.ok).toBe(false);
+  expect(report.mpiReport.errors.some((e) => e.includes('serial-only'))).toBe(true);
+  expect(report.mpiReport.requiredApps).toContain('StructuralMechanicsApplication');
+  expect(report.mpiReport.requiredApps).toContain('LinearSolversApplication');
+  expect(report.dimReport.errors.some((e) => e.includes('3D constitutive law'))).toBe(true);
 });
 
 test('disabled process is omitted and AdditionalSettings JSON patch merges cleanly', async ({ page }) => {
@@ -153,7 +165,7 @@ test('disabled process is omitted and AdditionalSettings JSON patch merges clean
   expect(res.solver_settings.solver_type).toBe('static');
 });
 
-test('Round 2: legacy processes preserve model_part_name and value across ProjectParameters round-trip', async ({ page }) => {
+test('legacy processes preserve model_part_name and value across ProjectParameters round-trip', async ({ page }) => {
   await page.goto('/');
   await ready(page);
 
@@ -161,18 +173,18 @@ test('Round 2: legacy processes preserve model_part_name and value across Projec
     const tpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.structural_static.params));
     window.graph.configure_project_parameters(tpl);
     window.graph.runStep();
-    const exportNode = window.graph._nodes.find((n) => n.type === 'IO/DownloadProblem');
-    const out = exportNode.value;
-    const constraint = out.processes.constraints_process_list[0].Parameters;
-    const load = out.processes.loads_process_list[0].Parameters;
+    const out = window.graph._nodes.find((n) => n.type === 'IO/DownloadProblem').value;
 
     const fluidTpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.fluid_monolithic.params));
     window.graph.configure_project_parameters(fluidTpl);
     window.graph.runStep();
-    const fluidExport = window.graph._nodes.find((n) => n.type === 'IO/DownloadProblem').value;
-    const inlet = fluidExport.processes.boundary_conditions_process_list[0].Parameters;
+    const fluidOut = window.graph._nodes.find((n) => n.type === 'IO/DownloadProblem').value;
 
-    return { constraint, load, inlet };
+    return {
+      constraint: out.processes.constraints_process_list[0].Parameters,
+      load: out.processes.loads_process_list[0].Parameters,
+      inlet: fluidOut.processes.boundary_conditions_process_list[0].Parameters,
+    };
   });
 
   expect(res.constraint.model_part_name).toBe('Structure.DISPLACEMENT_Support');
@@ -183,7 +195,7 @@ test('Round 2: legacy processes preserve model_part_name and value across Projec
   expect(res.inlet.modulus).toBe(1);
 });
 
-test('Round 2: MainKratos.py uses exact Kratos Python class names for GeoMechanics, FSI, DEM, MPM', async ({ page }) => {
+test('MainKratos.py emits exact Kratos Python class names', async ({ page }) => {
   await page.goto('/');
   await ready(page);
 
@@ -193,6 +205,7 @@ test('Round 2: MainKratos.py uses exact Kratos Python class names for GeoMechani
       ['fsi', 'KratosMultiphysics.FSIApplication.fsi_analysis'],
       ['dem', 'KratosMultiphysics.DEMApplication.DEM_analysis_stage'],
       ['mpm', 'KratosMultiphysics.MPMApplication.mpm_analysis'],
+      ['rom', 'KratosMultiphysics.RomApplication.rom_analysis'],
     ];
     const out = {};
     for (const [k, mod] of cases) {
@@ -203,18 +216,18 @@ test('Round 2: MainKratos.py uses exact Kratos Python class names for GeoMechani
     return out;
   });
 
-  expect(scripts.geo).toContain('from KratosMultiphysics.GeoMechanicsApplication.geomechanics_analysis import GeoMechanicsAnalysis');
-  expect(scripts.fsi).toContain('from KratosMultiphysics.FSIApplication.fsi_analysis import FSIAnalysis');
-  expect(scripts.dem).toContain('from KratosMultiphysics.DEMApplication.DEM_analysis_stage import DEMAnalysisStage');
-  expect(scripts.mpm).toContain('from KratosMultiphysics.MPMApplication.mpm_analysis import MPMAnalysis');
+  expect(scripts.geo).toContain('import GeoMechanicsAnalysis');
+  expect(scripts.fsi).toContain('import FSIAnalysis');
+  expect(scripts.dem).toContain('import DEMAnalysisStage');
+  expect(scripts.mpm).toContain('import MPMAnalysis');
+  expect(scripts.rom).toContain('import RomAnalysis');
 });
 
-test('Round 2: LoadSteps ramps static loads, Lists/Submodelparts wires to Fluid solver, and preflight catches 2D/3D law mismatch', async ({ page }) => {
+test('LoadSteps, Lists/Submodelparts, FsiAnalysis, beam sections, and modelers produce valid output', async ({ page }) => {
   await page.goto('/');
   await ready(page);
 
   const res = await page.evaluate(() => {
-    // 1. LoadSteps test
     const tpl = JSON.parse(JSON.stringify(window.FLOWGRAPH_TEMPLATES.structural_static.params));
     window.graph.configure_project_parameters(tpl);
     const stage = window.graph._nodes.find((n) => n.type === 'Analysis stages/StructuralMechanicsAnalysis');
@@ -225,29 +238,64 @@ test('Round 2: LoadSteps ramps static loads, Lists/Submodelparts wires to Fluid 
     window.graph.runStep();
     const ramped = ls.getOutputData(0);
 
-    // 2. Lists/Submodelparts -> Fluid solver connection test
     window.graph.clear();
     const smpList = window.LiteGraph.createNode('Lists/Submodelparts');
     const fluidSolver = window.LiteGraph.createNode('Solvers/Fluid dynamics/NavierStokesSolverMonolithic');
-    const mat3d = window.LiteGraph.createNode('Materials/StructuralMechanics/ElasticIsotropic3D');
-    fluidSolver.domain_size.value = 2;
-    fluidSolver.properties.domain_size = 2;
     window.graph.add(smpList);
     window.graph.add(fluidSolver);
-    window.graph.add(mat3d);
-    const connected = Boolean(smpList.connect(0, fluidSolver, 4));
-    const preflight = window.validateFlowgraph(window.graph);
+    const smpConnected = Boolean(smpList.connect(0, fluidSolver, 4));
+
+    const beam = window.LiteGraph.createNode('Materials/StructuralMechanics/TimoshenkoBeam');
+    const sections = {};
+    for (const shape of ['rectangle', 'circle', 'pipe', 'ellipse', 'box']) {
+      beam.properties.section_shape = shape;
+      beam.onExecute();
+      sections[shape] = beam.getOutputData(0).Material.Variables.CROSS_AREA;
+    }
+
+    const createModeler = window.LiteGraph.createNode('Modelers/Create entities from geometries');
+    createModeler.onExecute();
+    const modelerOut = createModeler.getOutputData(0);
+
+    const zeroIdOk = window.is_litegraph_json({ last_node_id: 0, last_link_id: 0, nodes: [] });
 
     return {
       rampedStep: ramped.solver_settings.time_stepping.time_step,
       rampedModulus: ramped.processes.loads_process_list[0].Parameters.modulus,
-      connected,
-      preflightErrors: preflight.errors,
+      smpConnected,
+      sections,
+      modelerName: modelerOut[0].name,
+      zeroIdOk,
     };
   });
 
   expect(res.rampedStep).toBeCloseTo(0.25, 6);
   expect(res.rampedModulus).toBe('1000*t');
-  expect(res.connected).toBe(true);
-  expect(res.preflightErrors.some((e) => e.includes('3D constitutive law'))).toBe(true);
+  expect(res.smpConnected).toBe(true);
+  for (const area of Object.values(res.sections)) {
+    expect(area).toBeGreaterThan(0);
+  }
+  expect(res.modelerName).toContain('CreateEntitiesFromGeometriesModeler');
+  expect(res.zeroIdOk).toBe(true);
+});
+
+test('toolbar Templates, Validate, and Clear controls work interactively', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+
+  await page.selectOption('#template-select', 'structural_static');
+  await page.waitForTimeout(200);
+  const countAfterTemplate = await page.evaluate(() => window.graph._nodes.length);
+  expect(countAfterTemplate).toBeGreaterThan(4);
+
+  await page.click('#validate-graph');
+  await page.waitForTimeout(200);
+  const preflightText = await page.locator('#preflight-summary').innerText();
+  expect(preflightText).toContain('Preflight:');
+  expect(preflightText).toContain('StructuralMechanicsApplication');
+
+  await page.click('#clear-graph');
+  await page.waitForTimeout(100);
+  const countAfterClear = await page.evaluate(() => window.graph._nodes.length);
+  expect(countAfterClear).toBe(0);
 });

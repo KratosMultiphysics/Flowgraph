@@ -97,6 +97,14 @@ Switch config files with `NODE_ENV`, e.g. `NODE_ENV=debug npm start` loads `conf
 > The editor UI needs **no Kratos installation**. `kratos_root`, `working_dir` and `python_binary`
 > are only used by the optional "run simulation" backend route.
 
+## Testing
+
+```sh
+npm test          # Fast Node unit & server integration tests (tests/unit/)
+npm run test:e2e  # Playwright E2E tests (tests/e2e/)
+npm run test:all  # Run both suites
+```
+
 ## Documentation
 
 The full documentation — installation, a getting-started walkthrough, the complete node reference,

@@ -53,7 +53,18 @@ npm run devstart # nodemon app.js — auto-reload during development
 | `public/js/model_manager.js`, `problem_manager.js` | Track model parts / global problem state across connections. |
 | `config/default.json` | Runtime config (host, port, kratos_root, working_dir, python_binary). |
 | `doc/` | VitePress documentation (see below). |
-| `scripts/screenshots/` | Playwright UI screenshot capture (`capture.spec.js`) and automated node/round-trip verification (`verify-nodes.spec.js`). |
+| `scripts/screenshots/` | Playwright UI screenshot capture (`capture.spec.js`). |
+| `tests/` | Automated unit & server tests (`tests/unit/flowgraph.test.js`) and Playwright E2E tests (`tests/e2e/flowgraph.spec.js`). |
+
+## Testing
+
+```sh
+npm test       # Node unit & Express server integration tests (tests/unit/)
+npm run test:e2e  # Playwright E2E suite (tests/e2e/, needs `npx playwright install chromium` once)
+npm run test:all  # Run both unit and E2E suites
+```
+
+CI (`.github/workflows/ci.yml`) runs syntax checks, unit tests, Playwright E2E tests, and `npm run docs:build` on every push and pull request to `master`.
 
 ## Adding a node
 
