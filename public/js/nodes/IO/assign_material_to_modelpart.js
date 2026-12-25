@@ -11,7 +11,7 @@ class AssignMaterialToModelPart {
         this.serialize_widgets = true;
 
         this.addInput("Material", "material");
-        this.addInput("Modelpart", "modelpart");
+        this.addInput("Modelpart", "modelpart,string");
         this.addOutput("Modelpart property", "modelpart_property");
     }
 

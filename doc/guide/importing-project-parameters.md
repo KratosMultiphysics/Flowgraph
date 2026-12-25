@@ -5,24 +5,29 @@ graph, it can **reconstruct a graph from an existing** `ProjectParameters.json` 
 inspecting, editing or documenting cases you already have.
 
 This is handled by the "from-JSON converter" in
-[`public/js/extensions/load_project_parameters.js`](https://github.com/KratosMultiphysics/Flowgraph/blob/master/public/js/extensions/load_project_parameters.js),
+[`public/js/extensions/load_project_parameters.js`](https://github.com/loumalouomega/Flowgraph/blob/master/public/js/extensions/load_project_parameters.js),
 which adds `LGraph.prototype.configure_project_parameters()` and a `KratosProblemParametersBuilder`
 class.
 
 ## How it works
 
-When you load a Kratos `ProjectParameters.json`, the builder:
+When you load a Kratos `ProjectParameters.json` (either a **standard single-stage** file with
+top-level `problem_data` + `solver_settings` or a **multi-stage** Orchestrator file with
+`orchestrator` + `stages`), the builder:
 
-1. **Detects node types from the JSON structure.** Well-known keys map to nodes — `problem_data`,
-   `solver_settings`, `linear_solver_settings`, `model_import_settings`, the orchestrator and the
-   analysis `stages` each become the corresponding FlowGraph node.
-2. **Recreates each node** with its widget values populated from the JSON (problem name, parallel
-   type, echo level, solver options, linear-solver parameters, and so on).
+1. **Detects node types from the JSON structure.** `problem_data`, `solver_settings` (Structural,
+   Fluid, Convection-Diffusion, Potential Flow, FSI, GeoMechanics, Shallow Water, DEM, MPM),
+   `linear_solver_settings` (Serial & MPI), `time_stepping`, `formulation`, `model_import_settings`,
+   `material_import_settings`, `modelers`, `processes` (grouped by list key), and `output_processes`
+   (`GiD`, `VTK`, `VTU`, `JSON`, `Point`, `HDF5`, `EnSight`, etc.) each become FlowGraph nodes.
+   Unrecognized custom processes/outputs fall back to `Processes/GenericProcess` and
+   `Output processes/GenericOutputProcess` so no settings are silently lost.
+2. **Recreates each node** with its widget values hydrated from the JSON (including nested arrays
+   and objects).
 3. **Auto-positions** the reconstructed nodes into columns so the graph is readable immediately.
-4. **Auto-connects** the nodes to reflect the references in the original file (solver → linear
-   solver, stage → solver → problem data, etc.).
-
-The result is a graph equivalent to the input case, which you can then edit visually and re-export.
+4. **Auto-connects** the nodes and wires the stage/orchestrator into `IO/DownloadProblem` (`Export
+   case files`) and `IO/JSONView`, enabling seamless round-tripping both standalone and inside the
+   [VSCode-MDPA-Preview](https://github.com/loumalouomega/VSCode-MDPA-Preview) embedded bridge.
 
 ## Typical workflow
 

@@ -10,12 +10,16 @@ class ProcessesList extends InputList {
             that.process_list.disabled = !v;
         });
 
-        this.process_list = this.addWidget("combo", "Process List", 0, function(v) {}, {
+        this.process_list = this.addWidget("combo", "Process List", "constraints_process_list", function(v) {}, {
             values: [
-                "initial_conditions_process_list",
+                "constraints_process_list",
+                "loads_process_list",
                 "boundary_conditions_process_list",
+                "initial_conditions_process_list",
                 "gravity",
-                "auxiliary_process_list",
+                "contact_process_list",
+                "auxiliar_process_list",
+                "list_other_processes",
                 "json_check_process"
             ]
         });

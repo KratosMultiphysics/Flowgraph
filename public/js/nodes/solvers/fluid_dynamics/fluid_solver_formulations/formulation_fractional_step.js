@@ -1,42 +1,34 @@
-function FractionalStepFormulation() {
+class FormulationFractionalStep {
+    constructor() {
+        this.properties = {
+            "use_orthogonal_subscales": false,
+            "dynamic_tau": 1.0
+        };
 
-        this.size = this.computeSize();
-
-        this.output = {
-            "type": "fractional_step",
-            "formulation": {
-                "fract_step_coeff_0": "",
-                "fract_step_coeff_1": "",
-                "fract_step_coeff_1": "",
-            }
-        }
-
-        this.element_type = this.addWidget("combo", "Element", "vms",
-            function(v) {}, {
-                values: ["vms", "vms"]
-            });
-        this.use_subscale = this.addWidget("combo", "Orthogonal subsc", "false",
-            function(v) {}, {
-                values: ["false", "true"]
-            });
-        this.dynamic_tau = this.addWidget("number", "Dynamic tau ", 1.0,
-            function(v) {}, {
-                min: 0, max: 1,
-            });
+        this.use_orthogonal_subscales = this.addWidget("toggle", "Orthogonal subscales", this.properties["use_orthogonal_subscales"], {
+            property: "use_orthogonal_subscales"
+        });
+        this.dynamic_tau = this.addWidget("number", "Dynamic tau", this.properties["dynamic_tau"], {
+            property: "dynamic_tau", min: 0.0, max: 1.0, step: 0.1
+        });
 
         this.addOutput("Formulation", "formulation");
+        this.serialize_widgets = true;
+        this.size = this.computeSize();
+    }
 
+    onExecute() {
+        this.setOutputData(0, {
+            "type": "fractional_step",
+            "formulation": {
+                "use_orthogonal_subscales": Boolean(this.use_orthogonal_subscales.value),
+                "dynamic_tau": this.dynamic_tau.value
+            }
+        });
+    }
 }
 
-FractionalStepFormulation.prototype.onExecute = function() {
+FormulationFractionalStep.title = "Fractional step formulation";
+FormulationFractionalStep.desc = "Kratos 10.4 fluid fractional step stabilization settings.";
 
-        this.output["formulation"]["fract_step_coeff_0"] = this.element_type.value;
-        this.output["formulation"]["fract_step_coeff_1"] = this.use_subscale.value;
-        this.output["formulation"]["fract_step_coeff_2"] = this.dynamic_tau.value;
-
-        this.setOutputData(0, this.output);
-}
-
-FractionalStepFormulation.title = "Fractional step formulation";
-FractionalStepFormulation.desc = "Description of the fractional step formulation";
-LiteGraph.registerNodeType("Solvers/Formulations/FractionalStep", FractionalStepFormulation);
+LiteGraph.registerNodeType("Solvers/Formulations/FractionalStep", FormulationFractionalStep);

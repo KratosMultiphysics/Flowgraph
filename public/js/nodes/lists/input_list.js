@@ -39,28 +39,50 @@ export class InputList {
     }
 
     onExecute() {
-        this._value = [];
+        const items = [];
+        const grouped = {};
+        let hasGrouped = false;
 
-        for (let i = 0; i < this.inputs.length - 1; i++) {
-            let in_i = this.getInputData(i);
+        for (let i = 0; i < this.inputs.length; i++) {
+            const in_i = this.getInputData(i);
+            if (in_i === undefined || in_i === null) continue;
 
-            // Non Array objects are added to the results directly
-            // Array objects forward all its contents to the output (merges arrays)
-            if (!Array.isArray(in_i)) {
-                this._value.push(in_i);
-            } else {
-                for(let j = 0; j < in_i.length; j++) {
-                    this._value.push(in_i[j]);
+            if (Array.isArray(in_i)) {
+                for (let j = 0; j < in_i.length; j++) {
+                    if (in_i[j] !== undefined && in_i[j] !== null) {
+                        items.push(in_i[j]);
+                    }
                 }
+            } else if (typeof in_i === "object" && !in_i.python_module && !in_i.name && !in_i.registry_path && !this.group_value) {
+                // Merge grouped process/output maps when ungrouped
+                hasGrouped = true;
+                for (const [k, v] of Object.entries(in_i)) {
+                    if (!grouped[k]) grouped[k] = [];
+                    if (Array.isArray(v)) grouped[k].push(...v);
+                    else if (v !== undefined && v !== null) grouped[k].push(v);
+                }
+            } else {
+                items.push(in_i);
             }
         }
 
         if (this.group_value) {
-            this._value = { [this.group_value]: this._value};
+            this._value = { [this.group_value]: items };
+            this.setOutputData(0, this._value);
+            this.setOutputData(1, items.length);
+        } else if (hasGrouped) {
+            if (items.length > 0) {
+                if (!grouped["list_other_processes"]) grouped["list_other_processes"] = [];
+                grouped["list_other_processes"].push(...items);
+            }
+            this._value = grouped;
+            this.setOutputData(0, this._value);
+            this.setOutputData(1, Object.values(grouped).reduce((acc, a) => acc + a.length, 0));
+        } else {
+            this._value = items;
+            this.setOutputData(0, this._value);
+            this.setOutputData(1, items.length);
         }
-        
-        this.setOutputData(0, this._value);
-        this.setOutputData(1, this._value.length);
     }
 
     onConnectionsChange() {

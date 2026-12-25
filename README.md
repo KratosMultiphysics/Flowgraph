@@ -1,10 +1,10 @@
 # Kratos FlowGraph
 
-[![npm version](https://img.shields.io/npm/v/kratos-flowgraph.svg)](https://www.npmjs.com/package/kratos-flowgraph)
-[![npm downloads](https://img.shields.io/npm/dm/kratos-flowgraph.svg)](https://www.npmjs.com/package/kratos-flowgraph)
-[![Publish to NPM](https://github.com/KratosMultiphysics/Flowgraph/actions/workflows/publish.yml/badge.svg)](https://github.com/KratosMultiphysics/Flowgraph/actions/workflows/publish.yml)
-[![Deploy Docs](https://github.com/KratosMultiphysics/Flowgraph/actions/workflows/docs.yml/badge.svg)](https://github.com/KratosMultiphysics/Flowgraph/actions/workflows/docs.yml)
-[![Documentation](https://img.shields.io/badge/docs-vitepress-42b883.svg)](https://kratosmultiphysics.github.io/Flowgraph/)
+[![npm version](https://img.shields.io/npm/v/@kratos-flowgraph/flowgraph.svg)](https://www.npmjs.com/package/@kratos-flowgraph/flowgraph)
+[![npm downloads](https://img.shields.io/npm/dm/@kratos-flowgraph/flowgraph.svg)](https://www.npmjs.com/package/@kratos-flowgraph/flowgraph)
+[![Publish to NPM](https://github.com/loumalouomega/Flowgraph/actions/workflows/publish.yml/badge.svg)](https://github.com/loumalouomega/Flowgraph/actions/workflows/publish.yml)
+[![Deploy Docs](https://github.com/loumalouomega/Flowgraph/actions/workflows/docs.yml/badge.svg)](https://github.com/loumalouomega/Flowgraph/actions/workflows/docs.yml)
+[![Documentation](https://img.shields.io/badge/docs-vitepress-42b883.svg)](https://loumalouomega.github.io/Flowgraph/)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 
@@ -21,23 +21,32 @@ generates the JSON (and material files) for you.
 Run the editor without installing anything:
 
 ```sh
-npx kratos-flowgraph
+npx @kratos-flowgraph/flowgraph
 ```
 
 Then open **<http://localhost:8182>** in your browser.
 
-> 📖 **Full documentation:** <https://kratosmultiphysics.github.io/Flowgraph/>
+> 📖 **Full documentation:** <https://loumalouomega.github.io/Flowgraph/>
 
 ## Features
 
 - 🧩 **Visual, node-based configuration** — build a Kratos case by connecting nodes; the graph *is*
   the configuration.
-- ⚙️ **Rich Kratos node library** (~85 node types) — analysis stages & orchestrators, fluid /
-  structural / thermal / potential-flow solvers, serial & MPI linear solvers, constitutive laws
-  (elastic, plasticity, damage), boundary-condition processes, modelers and output processes.
-- 🔁 **Round-trip** — import an existing `ProjectParameters.json` and FlowGraph reconstructs the
-  graph, or export the current graph as a zipped, ready-to-run case.
-- 🖥️ **Live JSON viewer** — inspect the generated JSON as you build.
+- ⚙️ **Comprehensive Kratos 10.4 node library** — analysis stages & orchestrators (Structural,
+  Fluid, Convection-Diffusion, Potential Flow, FSI, GeoMechanics, Shallow Water, DEM, MPM, CHT,
+  Buoyancy, Co-Simulation, ROM, Optimization), serial & MPI linear solvers, constitutive laws
+  (elastic, plasticity, damage, hyperelastic, beam/truss/shell, thermal, geomechanics, DEM, MPM),
+  boundary-condition & contact processes (with enable/disable toggles), modelers (`ImportMDPAModeler`,
+  `ImportObjModeler`, `MmgModeler`), and output processes (`GiD`, `VTK`, `VTU`, `JSON`, `Point`,
+  `Line`, `CSV`, `HDF5`, `EnSight`, fluid drag/y+/CFL).
+- 🔁 **Two-way `ProjectParameters.json` round-trip** — import single-stage or multi-stage Kratos
+  `ProjectParameters.json` files (including seamless embedding in
+  [VSCode-MDPA-Preview](https://github.com/loumalouomega/VSCode-MDPA-Preview)), edit visually, and
+  export a zipped case with `ProjectParameters.json`, `Materials.json`, and `MainKratos.py`.
+- 🧭 **Starter templates & preflight validation** — launch from ready-made Kratos 10.4 templates,
+  validate MPI/solver compatibility, and inspect required Kratos applications live.
+- 🖥️ **Live JSON viewer & JSON Merge Patch overrides** — inspect generated JSON and attach RFC 7386
+  `AdditionalSettings` patches as you build.
 - 🚀 **No build step** — a small Node/Express server serves the editor; launch it with one command.
 
 ## Installation
@@ -45,20 +54,20 @@ Then open **<http://localhost:8182>** in your browser.
 ### Run instantly (recommended)
 
 ```sh
-npx kratos-flowgraph
+npx @kratos-flowgraph/flowgraph
 ```
 
 ### Global install
 
 ```sh
-npm install -g kratos-flowgraph
+npm install -g @kratos-flowgraph/flowgraph
 kratos-flowgraph
 ```
 
 ### From source
 
 ```sh
-git clone https://github.com/KratosMultiphysics/Flowgraph.git
+git clone https://github.com/loumalouomega/Flowgraph.git
 cd Flowgraph
 npm install
 npm start        # node app.js
@@ -88,12 +97,20 @@ Switch config files with `NODE_ENV`, e.g. `NODE_ENV=debug npm start` loads `conf
 > The editor UI needs **no Kratos installation**. `kratos_root`, `working_dir` and `python_binary`
 > are only used by the optional "run simulation" backend route.
 
+## Testing
+
+```sh
+npm test          # Fast Node unit & server integration tests (tests/unit/)
+npm run test:e2e  # Playwright E2E tests (tests/e2e/)
+npm run test:all  # Run both suites
+```
+
 ## Documentation
 
 The full documentation — installation, a getting-started walkthrough, the complete node reference,
 and developer/architecture guides — is published with VitePress at:
 
-**<https://kratosmultiphysics.github.io/Flowgraph/>**
+**<https://loumalouomega.github.io/Flowgraph/>**
 
 The sources live in [`doc/`](doc/):
 
@@ -114,13 +131,20 @@ this is a project rule (see [CLAUDE.md](CLAUDE.md)):
 
 Adding a node is easy: drop a `.js` file under `public/js/nodes/<category>/` that calls
 `LiteGraph.registerNodeType(...)` — it is auto-discovered. See
-[the developer guide](https://kratosmultiphysics.github.io/Flowgraph/development/adding-a-node).
+[the developer guide](https://loumalouomega.github.io/Flowgraph/development/adding-a-node).
 
 ## Publishing
 
-Publishing to NPM is automated: bump `version` in `package.json` and create a **GitHub Release** —
-the [`publish.yml`](.github/workflows/publish.yml) workflow publishes `kratos-flowgraph` using the
-`NPM_TOKEN` secret. Docs deploy to GitHub Pages on every push to `master`.
+Publishing to NPM is automated: pushing a `v*` tag triggers the
+[`publish.yml`](.github/workflows/publish.yml) workflow, which publishes `@kratos-flowgraph/flowgraph`
+using the `NPM_TOKEN` secret. The easy path:
+
+```sh
+npm version patch        # bumps package.json, commits, creates tag vX.Y.Z
+git push && git push --tags
+```
+
+Docs deploy to GitHub Pages on every push to `master`.
 
 ## License
 

@@ -1,8 +1,8 @@
 # The Toolbar
 
 All top-level actions live in the header toolbar. Their behaviour is implemented in
-[`public/js/code.js`](https://github.com/KratosMultiphysics/Flowgraph/blob/master/public/js/code.js)
-and [`public/js/side.js`](https://github.com/KratosMultiphysics/Flowgraph/blob/master/public/js/side.js).
+[`public/js/code.js`](https://github.com/loumalouomega/Flowgraph/blob/master/public/js/code.js)
+and [`public/js/side.js`](https://github.com/loumalouomega/Flowgraph/blob/master/public/js/side.js).
 
 ![The FlowGraph toolbar](/screenshots/editor-overview.png)
 
@@ -28,17 +28,32 @@ FlowGraph also writes a backup of the graph to the browser's `localStorage` on p
 accidental refresh won't lose everything.
 :::
 
-## Export / Import (selections)
+## Import Params (ProjectParameters.json)
+
+Loads an existing Kratos `ProjectParameters.json` (either standard single-stage or multi-stage
+Orchestrator format) directly onto the canvas, reconstructing stages, solvers, linear solvers,
+time stepping, formulations, modelers, processes, and output processes, and auto-wiring `Export case
+files` and `JSONView`.
+
+## Templates
+
+Select a ready-to-edit Kratos 10.4 starter template (**Structural Static**, **Fluid Monolithic**,
+**Convection-Diffusion**, or **GeoMechanics U-Pw**) to populate the canvas immediately instead of
+starting from scratch.
+
+## Validate (Preflight)
+
+Runs preflight validation across the current graph (`window.validateFlowgraph(graph)`), flagging
+missing required connections, invalid time intervals, and serial-only linear solvers under
+`parallel_type: "MPI"`. Also lists all **Required Kratos Applications** in the side viewer.
+
+## Export / Import (selections) & Clear
 
 - **Export** serialises **only the currently selected nodes** and the links between them, and
-  downloads them as `selection.json`. This lets you capture a reusable sub-graph — for example a
-  fully configured solver + linear solver + time stepping block.
-- **Import** loads a `selection.json` back onto the canvas. Node and link IDs are **remapped** on
-  import so the imported group never collides with nodes already present — you can import the same
-  selection multiple times.
-
-Selections are ideal for building a small library of pre-wired building blocks you reuse across
-projects.
+  downloads them as `selection.json`.
+- **Import** loads a `selection.json` back onto the canvas with remapped IDs so you can reuse
+  building blocks across projects.
+- **Clear** wipes the current canvas and resets the preflight summary.
 
 ## Viewer
 
@@ -59,8 +74,8 @@ FlowGraph:
 
 | Interaction | Result |
 | --- | --- |
-| **Right-click canvas → Add Node** | Opens the categorized node library ([`extended_menu.js`](https://github.com/KratosMultiphysics/Flowgraph/blob/master/public/js/extensions/extended_menu.js)). |
+| **Right-click canvas → Add Node** | Opens the categorized node library ([`extended_menu.js`](https://github.com/loumalouomega/Flowgraph/blob/master/public/js/extensions/extended_menu.js)). |
 | **Drag output → input** | Creates a connection between two nodes. |
 | **Drag node** | Moves it; **drag canvas** pans the view; **scroll** zooms. |
 | **Click a widget** | Edits the property inline (text / number / combo / toggle / button). |
-| **Select + Delete** | Removes nodes ([`remove_node.js`](https://github.com/KratosMultiphysics/Flowgraph/blob/master/public/js/extensions/remove_node.js)). |
+| **Select + Delete** | Removes nodes ([`remove_node.js`](https://github.com/loumalouomega/Flowgraph/blob/master/public/js/extensions/remove_node.js)). |

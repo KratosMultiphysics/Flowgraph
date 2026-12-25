@@ -20,19 +20,17 @@ class CreateEntitiesFromGeometriesModeler extends Modeler {
     }
 
     onExecute() {
-        this._value = {
-            "elements_list" : (this.getInputData(0) == null ? [] : this.getInputData(0)),
-            "conditions_list" : (this.getInputData(1) == null ? [] : this.getInputData(1)),
+        const params = {
+            "elements_list": this.getInputData(0) == null ? [] : this.getInputData(0),
+            "conditions_list": this.getInputData(1) == null ? [] : this.getInputData(1)
         };
 
-        let output = {
-            "python_module" : "create_entities_from_geometries_modeler",
-            "kratos_module" : "KratosMultiphysics"
-        }
+        const output = {
+            "name": "KratosMultiphysics.modelers.create_entities_from_geometries_modeler.CreateEntitiesFromGeometriesModeler",
+            "parameters": params
+        };
 
-        output["settings"] = this._value
-
-        this.setOutputData(0, output);
+        this.setOutputData(0, [output]);
     }
 }
 
